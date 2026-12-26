@@ -1,0 +1,49 @@
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  VERSION: v1.1
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        shell: cmd
+        run: |
+          set CSC=%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe
+          mkdir dist
+          %CSC% /nologo /codepage:65001 /target:winexe /optimize+ /out:dist\ArtWallpaper.exe /r:System.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll src\Core.cs src\App.cs
+          if errorlevel 1 exit /b 1
+          %CSC% /nologo /codepage:65001 /out:dist\LiveCheck.exe /r:System.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll src\Core.cs tests\LiveCheck.cs
+
+      - name: Check the live sources (informational)
+        continue-on-error: true
+        shell: cmd
+        run: |
+          cd dist
+          LiveCheck.exe
+
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$VERSION" >/dev/null 2>&1; then
+            echo "Release $VERSION already exists"; exit 0
+          fi
+          zip_name="art_wallpaper_${VERSION}.zip"
+          7z a "$zip_name" install.bat uninstall.bat README.md src
+          cp dist/ArtWallpaper.exe "ArtWallpaper_${VERSION}.exe"
+          gh release create "$VERSION" "$zip_name" "ArtWallpaper_${VERSION}.exe" \
+            --target "$GITHUB_SHA" --title "Art Wallpaper $VERSION" \
+            --notes "Windows 10/11. Recommended: download the zip, extract it and run install.bat (builds from source on your PC). The exe is the same app prebuilt and unsigned, so Windows may warn before running it. Menu in English or Greek."
