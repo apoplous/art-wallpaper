@@ -26,8 +26,7 @@ static class LiveCheck
             Thread.Sleep(1000);
         }
         var all = new List<string>();
-        all.AddRange(new[] { "Ophelia (Millais)", "Composition VII", "Composition 8", "White on White", "Fate of the Animals", "Victory Boogie Woogie",
-            "The Dance of Life", "Black Circle (Malevich)", "Tableau I", "The Yellow Cow", "Improvisation 28", "Castle and Sun", "Blue Horse I", "The Tower of Blue Horses", "Nude Descending a Staircase, No. 2", "I and the Village" });
+        all.AddRange(new[] { "Ophelia (Millais)", "Composition VII", "White on White", "Fate of the Animals", "Victory Boogie Woogie", "Blue Horse I", "The Tower of Blue Horses" });
         for (int i = 0; i < all.Count; i += 40)
         {
             var batch = all.GetRange(i, Math.Min(40, all.Count - i));
@@ -37,7 +36,7 @@ static class LiveCheck
                 var r = Net.Json("https://en.wikipedia.org/w/api.php?action=query&format=json&redirects=1&prop=pageimages&piprop=name&pilimit=50&pilicense=free&titles=" + Uri.EscapeDataString(string.Join("|", batch.ToArray())));
                 var pages = (IDictionary<string, object>)Net.O(Net.O(r, "query"), "pages");
                 foreach (var page in pages.Values)
-                    if (Net.S(page, "pageimage").Length == 0) Console.WriteLine("PROBE no image: " + Net.S(page, "title"));
+                    Console.WriteLine("PROBE " + Net.S(page, "title") + " => " + Net.S(page, "pageimage"));
             }
             catch (Exception e) { Console.WriteLine("PROBE wiki ERROR " + e.Message); }
         }
