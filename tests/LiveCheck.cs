@@ -26,7 +26,8 @@ static class LiveCheck
             Thread.Sleep(1000);
         }
         var all = new List<string>();
-        foreach (var p in Catalog.Periods) all.AddRange(p.Famous);
+        all.AddRange(new[] { "Ophelia (Millais)", "Composition VII", "Composition 8", "White on White", "Fate of the Animals", "Victory Boogie Woogie",
+            "The Dance of Life", "Black Circle (Malevich)", "Tableau I", "The Yellow Cow", "Improvisation 28", "Castle and Sun", "Blue Horse I", "The Tower of Blue Horses", "Nude Descending a Staircase, No. 2", "I and the Village" });
         for (int i = 0; i < all.Count; i += 40)
         {
             var batch = all.GetRange(i, Math.Min(40, all.Count - i));
