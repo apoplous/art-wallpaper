@@ -15,30 +15,32 @@ static class LiveCheck
         failed += Check("Met", () => s.Met("Monet", new HashSet<string>()));
         failed += Check("Cleveland", () => s.Cleveland("Monet", new HashSet<string>()));
         failed += Check("Wikipedia", () => s.Wiki("The Starry Night", new HashSet<string>()));
-        Probe("https://collectionapi.metmuseum.org/public/collection/v1.1/search?hasImages=true&artistOrCulture=true&medium=Paintings&offset=0&limit=100&q=Monet");
-        Probe("https://collectionapi.metmuseum.org/public/collection/v1.1/search?hasImages=true&medium=Paintings&offset=0&limit=20&q=Monet");
-        Probe("https://collectionapi.metmuseum.org/public/collection/v1.1/search?q=Monet&offset=0&limit=20");
-        Probe("https://collectionapi.metmuseum.org/public/collection/v1/objects/437127");
-        // All famous titles in two requests, to spot ones without a free image.
+        foreach (var id in new[] { "437104", "437133", "438435", "436535", "436121", "437980" })
+        {
+            try
+            {
+                var o = Net.Json("https://collectionapi.metmuseum.org/public/collection/v1/objects/" + id);
+                Console.WriteLine("PROBE " + id + " pd=" + Net.S(o, "isPublicDomain") + " img=" + Net.S(o, "primaryImage") + " | " + Net.S(o, "artistDisplayName") + " | " + Net.S(o, "title"));
+            }
+            catch (Exception e) { Console.WriteLine("PROBE " + id + " ERROR " + e.Message); }
+            Thread.Sleep(1000);
+        }
         var all = new List<string>();
         foreach (var p in Catalog.Periods) all.AddRange(p.Famous);
         for (int i = 0; i < all.Count; i += 40)
         {
             var batch = all.GetRange(i, Math.Min(40, all.Count - i));
             Thread.Sleep(10000);
-            Probe("https://en.wikipedia.org/w/api.php?action=query&format=json&redirects=1&prop=pageimages&piprop=name&pilimit=50&pilicense=free&titles=" + Uri.EscapeDataString(string.Join("|", batch.ToArray())));
+            try
+            {
+                var r = Net.Json("https://en.wikipedia.org/w/api.php?action=query&format=json&redirects=1&prop=pageimages&piprop=name&pilimit=50&pilicense=free&titles=" + Uri.EscapeDataString(string.Join("|", batch.ToArray())));
+                var pages = (IDictionary<string, object>)Net.O(Net.O(r, "query"), "pages");
+                foreach (var page in pages.Values)
+                    if (Net.S(page, "pageimage").Length == 0) Console.WriteLine("PROBE no image: " + Net.S(page, "title"));
+            }
+            catch (Exception e) { Console.WriteLine("PROBE wiki ERROR " + e.Message); }
         }
         return failed;
-    }
-
-    static void Probe(string url)
-    {
-        try
-        {
-            var text = System.Text.Encoding.UTF8.GetString(Net.Get(url));
-            Console.WriteLine("PROBE " + url.Substring(0, Math.Min(150, url.Length)) + " -> " + (text.Length > 3000 ? text.Substring(0, 3000) : text));
-        }
-        catch (Exception e) { Console.WriteLine("PROBE " + url + " -> ERROR " + e.Message); }
     }
 
     static int Check(string name, Func<Artwork> get)
