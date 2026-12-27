@@ -36,7 +36,8 @@ namespace ArtWallpaper
         public static readonly string[] AllowedHosts = {
             "collectionapi.metmuseum.org", "images.metmuseum.org", "images2.metmuseum.org",
             "openaccess-api.clevelandart.org", "openaccess-cdn.clevelandart.org",
-            "en.wikipedia.org", "upload.wikimedia.org" };
+            "en.wikipedia.org", "commons.wikimedia.org", "upload.wikimedia.org",
+            "data.rijksmuseum.nl", "id.rijksmuseum.nl", "iiif.micr.io" };
         public static Func<string, byte[]> Override; // used by tests only
         const int MaxBytes = 80 * 1024 * 1024;
 
@@ -54,8 +55,8 @@ namespace ArtWallpaper
                 CheckUrl(u);
                 if (Override != null) return Override(u.AbsoluteUri);
                 var req = (HttpWebRequest)WebRequest.Create(u);
-                req.UserAgent = "ArtWallpaper/1.4 (https://github.com/apoplous/art-wallpaper)";
-                req.Accept = "application/json,image/*";
+                req.UserAgent = "ArtWallpaper/1.5 (https://github.com/apoplous/art-wallpaper)";
+                req.Accept = "application/json,image/*,*/*;q=0.5";
                 req.AllowAutoRedirect = false;   // every redirect is checked against the list
                 req.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
                 req.Timeout = 30000;
@@ -125,22 +126,69 @@ namespace ArtWallpaper
             return new Period { Key = key, LabelEn = en, LabelEl = el, Artists = A(artists), Famous = A(famous) };
         }
 
+        public static readonly Dictionary<string, string[]> Dutch = new Dictionary<string, string[]> {
+            { "renaissance", A("Lucas van Leyden|Jan van Scorel|Maarten van Heemskerck|Joachim Beuckelaer|Cornelis Cornelisz. van Haarlem") },
+            { "baroque", A("Rembrandt van Rijn|Johannes Vermeer|Frans Hals|Jan Havicksz. Steen|Jacob van Ruisdael|Pieter de Hooch|Judith Leyster|Hendrick Avercamp|Aelbert Cuyp|Meindert Hobbema|Paulus Potter|Gerard ter Borch|Gabriël Metsu|Willem Claesz. Heda|Rachel Ruysch|Adriaen Coorte|Jan van Goyen|Emanuel de Witte|Pieter Jansz. Saenredam|Nicolaes Maes|Willem van de Velde|Jan Asselijn|Cornelis Troost") },
+            { "c19", A("George Hendrik Breitner|Jozef Israëls|Anton Mauve|Jacob Maris|Johan Barthold Jongkind|Willem Roelofs|Johannes Bosboom|Wijnand Nuijen") },
+            { "impressionism", A("Vincent van Gogh|Isaac Israels|Willem Maris") },
+            { "modern", A("Jan Toorop|Piet Mondriaan|Leo Gestel") },
+        };
+
+        // Greek painters: hand-picked files on Wikimedia Commons (file | artist | artist in Greek | title | title in Greek).
+        public static readonly string[] Greek = {
+            "Gysis Nikolaos After the destruction of Psara.jpg|Nikolaos Gyzis|Νικόλαος Γύζης|After the Destruction of Psara|Μετά την καταστροφή των Ψαρών",
+            "Gysis Nikolaos Koukou.jpg|Nikolaos Gyzis|Νικόλαος Γύζης|Peek-a-boo|Κούκου",
+            "Gysis, Nicholas — Siegesfeier im Jahr 1870 — 1871.JPG|Nikolaos Gyzis|Νικόλαος Γύζης|Victory Celebration|Επινίκια",
+            "George Iakovidis - Children's Concert.JPG|Georgios Jakobides|Γεώργιος Ιακωβίδης|Children's Concert|Παιδική συναυλία",
+            "Georgios Jakobides - Peek a boo (ca.1896).jpg|Georgios Jakobides|Γεώργιος Ιακωβίδης|Peek-a-boo|Κούκου",
+            "Γεώργιος Ιακωβίδης - Μητρική στοργή.jpg|Georgios Jakobides|Γεώργιος Ιακωβίδης|A Mother's Love|Μητρική στοργή",
+            "Lytras-nikiforos-pyrpolisi-tourkikis-navarhidas-apo-kanari.jpeg|Nikiforos Lytras|Νικηφόρος Λύτρας|Kanaris Burns the Turkish Flagship|Η πυρπόληση της τουρκικής ναυαρχίδας από τον Κανάρη",
+            "Lytras Nikephoros - The Dirge in Psara (before 1888).jpg|Nikiforos Lytras|Νικηφόρος Λύτρας|The Dirge in Psara|Το μοιρολόι στα Ψαρά",
+            "Nikiforos Lytras - Awaiting (ca. 1895-1900).jpg|Nikiforos Lytras|Νικηφόρος Λύτρας|Awaiting|Η αναμονή",
+            "1872 Volanakis Boats and children on the beach National Gallery - Corfu Annex anagoria.jpg|Konstantinos Volanakis|Κωνσταντίνος Βολανάκης|Boats and Children on the Beach|Βάρκες και παιδιά στην ακτή",
+            "Constantine Volanakis - After the inauguration, Corinth canal 1893.jpg|Konstantinos Volanakis|Κωνσταντίνος Βολανάκης|After the Opening of the Corinth Canal|Μετά τα εγκαίνια της διώρυγας της Κορίνθου",
+            "Constantine Volanakis - The Pier (1875).jpg|Konstantinos Volanakis|Κωνσταντίνος Βολανάκης|The Pier|Η αποβάθρα",
+            "Constantinos Volanakis Fishing light oil-on-canvas-63x114cm-1899.jpg|Konstantinos Volanakis|Κωνσταντίνος Βολανάκης|Fishing by Lamplight|Πυροφάνι",
+            "Κωνσταντίνος Βολανάκης - Η διάβαση.jpg|Konstantinos Volanakis|Κωνσταντίνος Βολανάκης|The Crossing|Η διάβαση",
+            "Βολανάκης, Κωνσταντίνος - Αραγμένα καράβια, π. 1886-1890.jpg|Konstantinos Volanakis|Κωνσταντίνος Βολανάκης|Moored Ships|Αραγμένα καράβια",
+            "Volanakis Constantine Along the coast.jpg|Konstantinos Volanakis|Κωνσταντίνος Βολανάκης|Along the Coast|Κατά μήκος της ακτής",
+            "Theodoros Vryzakis - The sortie of Missolonghi.jpg|Theodoros Vryzakis|Θεόδωρος Βρυζάκης|The Sortie of Missolonghi|Η έξοδος του Μεσολογγίου",
+            "Η άφιξη του Λόρδου Βύρωνα στο Μεσολόγγι.jpg|Theodoros Vryzakis|Θεόδωρος Βρυζάκης|Lord Byron Arrives at Missolonghi|Η υποδοχή του Λόρδου Βύρωνα στο Μεσολόγγι",
+            "\"Two Warriors\" (1855) - Theodoros Vryzakis (1819-1878).jpg|Theodoros Vryzakis|Θεόδωρος Βρυζάκης|Two Warriors|Δύο πολεμιστές",
+            "Periclès Pantazis - L' Enfant au cerceau.jpg|Periklis Pantazis|Περικλής Πανταζής|Child with a Hoop|Το παιδί με το στεφάνι",
+            "Périclès Pantazis-La plage à Blankenbergh.jpg|Periklis Pantazis|Περικλής Πανταζής|The Beach at Blankenberge|Η παραλία του Μπλάνκενμπεργκε",
+            "Pantazis - La colline sablonneuse.jpg|Periklis Pantazis|Περικλής Πανταζής|The Sandy Hill|Ο αμμόλοφος",
+            "Stilleven met vruchten, Périclès Pantazis, 1873, Koninklijk Museum voor Schone Kunsten Gent, 1931-C.jpg|Periklis Pantazis|Περικλής Πανταζής|Still Life with Fruit|Νεκρή φύση με φρούτα",
+            "1883 Pantazis Landscape National Gallery - Corfu Annex anagoria.jpg|Periklis Pantazis|Περικλής Πανταζής|Landscape|Τοπίο",
+            "Savvidis-Hookah.jpg|Symeon Sabbides|Συμεών Σαββίδης|The Hookah|Ναργιλές",
+            "Savvidis-Excursion.jpg|Symeon Sabbides|Συμεών Σαββίδης|The Excursion|Εκδρομή",
+            "Savvidis-Pink.jpg|Symeon Sabbides|Συμεών Σαββίδης|Study in Pink|Σπουδή σε ροζ",
+            "Επιστροφή από την Αίγυπτο.jpg|Symeon Sabbides|Συμεών Σαββίδης|Return from Egypt|Επιστροφή από την Αίγυπτο",
+            "1908 Roilos Akropolis National Gallery - Corfu Annex anagoria.jpg|Georgios Roilos|Γεώργιος Ροϊλός|The Acropolis|Η Ακρόπολη",
+            "Roilos-georgios-plystres-venetia.jpeg|Georgios Roilos|Γεώργιος Ροϊλός|Washerwomen in Venice|Πλύστρες στη Βενετία",
+            "Nikolaos Lytras The milk.jpg|Nikolaos Lytras|Νικόλαος Λύτρας|The Milk|Το γάλα",
+            "Nikolaos Lytras Kyveli c1920.jpg|Nikolaos Lytras|Νικόλαος Λύτρας|Kyveli|Κυβέλη",
+            "Nikolaos Lytras Penteli oil on canvas 45x71cm 1915-1920.jpg|Nikolaos Lytras|Νικόλαος Λύτρας|Penteli|Πεντέλη",
+            "Νίκος Λύτρας, Το γαϊδουράκι.jpg|Nikolaos Lytras|Νικόλαος Λύτρας|The Little Donkey|Το γαϊδουράκι",
+            "Λύτρας Νίκος - Βάρκα με πανί (Πάνορμος, Τήνος), π. 1925.jpg|Nikolaos Lytras|Νικόλαος Λύτρας|Sailing Boat, Panormos, Tinos|Βάρκα με πανί (Πάνορμος, Τήνος)",
+        };
+
         public static readonly Period[] Periods = {
             P("renaissance", "Renaissance", "Αναγέννηση",
-              "Botticelli|Raphael|Titian|Bellini|Bruegel|Dürer|Cranach|Holbein|Veronese|Tintoretto|El Greco|Memling|Giorgione|Bronzino|Carpaccio|Mantegna",
-              "The Birth of Venus|Primavera (Botticelli)|Mona Lisa|The School of Athens|The Arnolfini Portrait|Hunters in the Snow|The Tower of Babel (Bruegel)|Venus of Urbino|Lady with an Ermine|The Garden of Earthly Delights|Sistine Madonna|The Tempest (Giorgione)|The Ambassadors (Holbein)"),
+              "Botticelli|Raphael|Titian|Bellini|Bruegel|Dürer|Cranach|Holbein|Veronese|Tintoretto|El Greco|Memling|Giorgione|Bronzino|Carpaccio|Mantegna|Leonardo|Perugino|Ghirlandaio|Filippo Lippi|Fra Angelico|Correggio|Lorenzo Lotto|Parmigianino|Andrea del Sarto|Gerard David|Rogier van der Weyden|Jan van Eyck|Patinir",
+              "The Birth of Venus|Primavera (Botticelli)|Mona Lisa|The School of Athens|The Arnolfini Portrait|Hunters in the Snow|The Tower of Babel (Bruegel)|Venus of Urbino|Lady with an Ermine|The Garden of Earthly Delights|Sistine Madonna|The Tempest (Giorgione)|The Ambassadors (Holbein)|The Creation of Adam|The Last Supper (Leonardo)|The Annunciation (Leonardo)|The Triumph of Galatea"),
             P("baroque", "Baroque and 18th century", "Μπαρόκ και 18ος αιώνας",
-              "Rembrandt|Vermeer|Caravaggio|Rubens|Velázquez|Poussin|Claude Lorrain|Ruisdael|Frans Hals|La Tour|Canaletto|Guardi|Watteau|Chardin|Fragonard|Tiepolo",
-              "The Night Watch|Girl with a Pearl Earring|The Milkmaid (Vermeer)|View of Delft|Las Meninas|The Calling of Saint Matthew|The Swing (Fragonard)|The Art of Painting|The Embarkation for Cythera"),
+              "Rembrandt|Vermeer|Caravaggio|Rubens|Velázquez|Poussin|Claude Lorrain|Ruisdael|Frans Hals|La Tour|Canaletto|Guardi|Watteau|Chardin|Fragonard|Tiepolo|Murillo|Zurbarán|Ribera|Van Dyck|Artemisia Gentileschi|Guido Reni|Cuyp|Hobbema|Jan Steen|Pieter de Hooch|Boucher|Vigée Le Brun|Gainsborough|Reynolds|Hogarth|Longhi",
+              "The Night Watch|Girl with a Pearl Earring|The Milkmaid (Vermeer)|View of Delft|Las Meninas|The Calling of Saint Matthew|The Swing (Fragonard)|The Art of Painting|The Embarkation for Cythera|The Anatomy Lesson of Dr. Nicolaes Tulp|Judith Slaying Holofernes (Artemisia Gentileschi, Naples)|The Jewish Bride|The Geographer|The Astronomer (Vermeer)"),
             P("c19", "19th century: Romanticism and Realism", "19ος αιώνας: ρομαντισμός και ρεαλισμός",
-              "Turner|Constable|Friedrich|Delacroix|Goya|Corot|Courbet|Millet|Winslow Homer|Frederic Edwin Church|Thomas Cole|Aivazovsky|Ingres|Daubigny|Whistler|Sargent",
-              "Wanderer above the Sea of Fog|The Fighting Temeraire|Liberty Leading the People|The Raft of the Medusa|The Hay Wain|The Gleaners|Ophelia (Millais)|The Ninth Wave|Whistler's Mother|The Great Wave off Kanagawa|Rain, Steam and Speed – The Great Western Railway"),
+              "Turner|Constable|Friedrich|Delacroix|Goya|Corot|Courbet|Millet|Winslow Homer|Frederic Edwin Church|Thomas Cole|Aivazovsky|Ingres|Daubigny|Whistler|Sargent|Théodore Rousseau|Manet|Bierstadt|Asher B. Durand|John Frederick Kensett|Fantin-Latour|Bouguereau|Gérôme|Rosa Bonheur|Jongkind|Eakins|John Martin",
+              "Wanderer above the Sea of Fog|The Fighting Temeraire|Liberty Leading the People|The Raft of the Medusa|The Hay Wain|The Gleaners|Ophelia (Millais)|The Ninth Wave|Whistler's Mother|The Great Wave off Kanagawa|Rain, Steam and Speed – The Great Western Railway|The Third of May 1808|The Voyage of Life|The Sea of Ice|Chalk Cliffs on Rügen|Olympia (Manet)|A Bar at the Folies-Bergère|The Lady of Shalott (painting)"),
             P("impressionism", "Impressionism and Post-Impressionism", "Ιμπρεσιονισμός και μετα-ιμπρεσιονισμός",
-              "Monet|Renoir|Degas|Pissarro|Sisley|Berthe Morisot|Mary Cassatt|Caillebotte|Cézanne|Van Gogh|Gauguin|Seurat|Signac|Toulouse-Lautrec|Boudin|Sorolla",
-              "Impression, Sunrise|The Starry Night|Café Terrace at Night|Sunflowers (Van Gogh series)|Luncheon of the Boating Party|Bal du moulin de la Galette|A Sunday Afternoon on the Island of La Grande Jatte|Paris Street; Rainy Day|Wheatfield with Crows|The Card Players|The Floor Scrapers|Starry Night Over the Rhône"),
+              "Monet|Renoir|Degas|Pissarro|Sisley|Berthe Morisot|Mary Cassatt|Caillebotte|Cézanne|Van Gogh|Gauguin|Seurat|Signac|Toulouse-Lautrec|Boudin|Sorolla|Guillaumin|Childe Hassam|Theodore Robinson|John Henry Twachtman|William Merritt Chase|Henri Edmond Cross|Émile Bernard",
+              "Impression, Sunrise|The Starry Night|Café Terrace at Night|Sunflowers (Van Gogh series)|Luncheon of the Boating Party|Bal du moulin de la Galette|A Sunday Afternoon on the Island of La Grande Jatte|Paris Street; Rainy Day|Wheatfield with Crows|The Card Players|The Floor Scrapers|Starry Night Over the Rhône|The Bedroom|Irises (painting)|Almond Blossoms|Where Do We Come From? What Are We? Where Are We Going?|Woman with a Parasol – Madame Monet and Her Son|The Dance Class (Degas, Metropolitan Museum of Art)"),
             P("modern", "Modern and abstract (to about 1930)", "Μοντέρνα και αφηρημένη (έως περίπου 1930)",
-              "Klimt|Munch|Redon|Henri Rousseau|Vallotton|Hammershøi|Kandinsky|Paul Klee|Franz Marc|August Macke|Modigliani|Juan Gris|Vuillard|Bonnard|Odilon Redon|Marsden Hartley|Arthur Dove",
-              "The Kiss (Klimt)|The Scream|Composition VII|Black Square|The Sleeping Gypsy|The Dream (Rousseau painting)|Senecio (Klee)|Broadway Boogie Woogie|Composition with Red, Blue and Yellow|Blue Horse I|The Tower of Blue Horses|Fate of the Animals|Dance (Matisse)|White on White|Victory Boogie Woogie|Portrait of Adele Bloch-Bauer I|Death and Life"),
+              "Klimt|Munch|Redon|Henri Rousseau|Vallotton|Hammershøi|Kandinsky|Paul Klee|Franz Marc|August Macke|Modigliani|Juan Gris|Vuillard|Bonnard|Odilon Redon|Marsden Hartley|Arthur Dove|Matisse|Derain|Vlaminck|Robert Delaunay|Kirchner|Jawlensky|Lyonel Feininger|Charles Demuth",
+              "The Kiss (Klimt)|The Scream|Composition VII|Black Square|The Sleeping Gypsy|The Dream (Rousseau painting)|Senecio (Klee)|Broadway Boogie Woogie|Composition with Red, Blue and Yellow|Blue Horse I|The Tower of Blue Horses|Fate of the Animals|Dance (Matisse)|White on White|Victory Boogie Woogie|Portrait of Adele Bloch-Bauer I|Death and Life|The Dance of Life|Nude Descending a Staircase, No. 2|I and the Village"),
         };
     }
 
@@ -155,6 +203,12 @@ namespace ArtWallpaper
         {
             if (source == "met") return Met(Pick(p.Artists), skip);
             if (source == "cleveland") return Cleveland(Pick(p.Artists), skip);
+            if (source == "rijks")
+            {
+                string[] dutch;
+                return Catalog.Dutch.TryGetValue(p.Key, out dutch) ? Rijks(Pick(dutch), skip) : null;
+            }
+            if (source == "greek") return GreekWork(Pick(Catalog.Greek), skip);
             return Wiki(Pick(p.Famous), skip);
         }
 
@@ -206,6 +260,75 @@ namespace ArtWallpaper
                     Date = Net.S(o, "creation_date"), Source = "The Cleveland Museum of Art", PageUrl = Net.S(o, "url"), ImageUrl = img });
             }
             return list.Count == 0 ? null : Pick(list);
+        }
+
+        public Artwork Rijks(string artist, HashSet<string> skip)
+        {
+            var r = Net.Json("https://data.rijksmuseum.nl/search/collection?type=painting&imageAvailable=true&creator=" + Uri.EscapeDataString(artist));
+            var items = Net.L(Net.O(r, "orderedItems"));
+            for (int attempt = 0; attempt < 4 && items.Count > 0; attempt++)
+            {
+                int i = rnd.Next(items.Count);
+                var url = Net.S(items[i], "id");
+                items.RemoveAt(i);
+                var id = "rijks:" + url.Substring(url.LastIndexOf('/') + 1);
+                if (skip.Contains(id)) continue;
+                var art = ParseRijks(Net.Get(url + "?_profile=edm"));
+                if (art == null) continue;
+                art.Id = id; art.Artist = artist;
+                return art;
+            }
+            return null;
+        }
+
+        static Artwork ParseRijks(byte[] xml)
+        {
+            const string Edm = "http://www.europeana.eu/schemas/edm/", Dc = "http://purl.org/dc/elements/1.1/",
+                         Terms = "http://purl.org/dc/terms/", Rdf = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
+            var doc = new System.Xml.XmlDocument();
+            doc.XmlResolver = null;
+            using (var m = new MemoryStream(xml)) doc.Load(m);
+            Func<string, string, string> link = (ns, name) =>
+            {
+                var n = doc.GetElementsByTagName(name, ns);
+                return n.Count == 0 ? "" : ((System.Xml.XmlElement)n[0]).GetAttribute("resource", Rdf);
+            };
+            Func<string, string, string> text = (ns, name) =>
+            {
+                string any = "";
+                foreach (System.Xml.XmlElement e in doc.GetElementsByTagName(name, ns))
+                {
+                    if (e.GetAttribute("xml:lang") == "en") return e.InnerText;
+                    if (any.Length == 0) any = e.InnerText;
+                }
+                return any;
+            };
+            var img = link(Edm, "isShownBy");
+            var rights = link(Edm, "rights");
+            if (img.Length == 0 || !(rights.Contains("publicdomain"))) return null;
+            // ask the image server for at most 3840 pixels a side; the originals can be enormous
+            img = img.Replace("/full/max/", "/full/!3840,3840/");
+            return new Artwork { Title = text(Dc, "title"), Date = text(Terms, "created"), Source = "Rijksmuseum",
+                PageUrl = link(Edm, "isShownAt"), ImageUrl = img };
+        }
+
+        public Artwork GreekWork(string entry, HashSet<string> skip)
+        {
+            var f = entry.Split('|');
+            var id = "greek:" + f[0];
+            if (skip.Contains(id)) return null;
+            var r = Net.Json("https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url%7Cextmetadata&iiurlwidth=3840&iiextmetadatafilter=LicenseShortName&titles=" + Uri.EscapeDataString("File:" + f[0]));
+            var pages = Net.O(Net.O(r, "query"), "pages") as IDictionary<string, object>;
+            if (pages == null) return null;
+            foreach (var page in pages.Values)
+            {
+                var info = Net.L(Net.O(page, "imageinfo"));
+                if (info.Count == 0) continue;
+                if (Net.S(Net.O(Net.O(info[0], "extmetadata"), "LicenseShortName"), "value") != "Public domain") continue;
+                return new Artwork { Id = id, Artist = Lang.T(f[1], f[2]), Title = Lang.T(f[3], f[4]), Source = "Wikimedia Commons",
+                    PageUrl = Net.S(info[0], "descriptionurl"), ImageUrl = Net.S(info[0], "thumburl") };
+            }
+            return null;
         }
 
         public Artwork Wiki(string article, HashSet<string> skip)

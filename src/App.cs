@@ -45,11 +45,13 @@ namespace ArtWallpaper
         bool busy;
         DateTime retryAfterUtc = DateTime.MinValue;
 
-        static readonly string[] SourceKeys = { "met", "cleveland", "wiki" };
+        static readonly string[] SourceKeys = { "met", "cleveland", "wiki", "rijks", "greek" };
         static string SourceLabel(int i)
         {
             if (i == 0) return Lang.T("Metropolitan Museum (New York)", "Metropolitan Museum (Νέα Υόρκη)");
             if (i == 1) return "Cleveland Museum of Art";
+            if (i == 3) return Lang.T("Rijksmuseum (Amsterdam)", "Rijksmuseum (Άμστερνταμ)");
+            if (i == 4) return Lang.T("Greek painters (Wikimedia)", "Έλληνες ζωγράφοι (Wikimedia)");
             return Lang.T("Famous works (Wikipedia)", "Διάσημα έργα (Wikipedia)");
         }
 
@@ -295,7 +297,9 @@ namespace ArtWallpaper
                     {
                         var a = SourceKeys[k] == "met" ? sources.Met("Van Gogh", new HashSet<string>())
                               : SourceKeys[k] == "cleveland" ? sources.Cleveland("Monet", new HashSet<string>())
-                              : sources.Wiki("The Starry Night", new HashSet<string>());
+                              : SourceKeys[k] == "wiki" ? sources.Wiki("The Starry Night", new HashSet<string>())
+                              : SourceKeys[k] == "rijks" ? sources.Rijks("Johannes Vermeer", new HashSet<string>())
+                              : sources.GreekWork(Catalog.Greek[0], new HashSet<string>());
                         if (a != null) { Net.Get(a.ImageUrl); result = "OK"; }
                     }
                     catch (Exception e) { Log(e); result = e.Message; }

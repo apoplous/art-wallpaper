@@ -1,0 +1,17 @@
+name: Probe
+on:
+  push:
+    branches: [probe]
+jobs:
+  probe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: cmd
+        run: |
+          pip install pillow >nul
+          python verify.py
+          set CSC=%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe
+          %CSC% /nologo /codepage:65001 /out:LiveCheck.exe /r:System.Drawing.dll /r:System.Web.Extensions.dll /r:System.Xml.dll src\Core.cs tests\LiveCheck.cs
+          LiveCheck.exe
+          exit /b 0

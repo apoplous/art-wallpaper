@@ -23,6 +23,8 @@ static class LiveCheck
         failed += Check("Met", () => s.Met("Van Gogh", new HashSet<string>()));
         failed += Check("Cleveland", () => s.Cleveland("Monet", new HashSet<string>()));
         failed += Check("Wikipedia", () => s.Wiki("The Starry Night", new HashSet<string>()));
+        failed += Check("Rijksmuseum", () => s.Rijks("Johannes Vermeer", new HashSet<string>()));
+        failed += Check("Greek", () => s.GreekWork(Catalog.Greek[0], new HashSet<string>()));
         return failed;
     }
 
