@@ -38,10 +38,11 @@ def commons(q):
     try: r=json.loads(raw(u))
     except Exception as e: print('STAT err',q,e); return
     for p in r.get('query',{}).get('pages',{}).values():
+        if not p.get('imageinfo'): continue
         ii=p['imageinfo'][0]; t=p['title'][5:]
         if max(ii['width'],ii['height'])<1400 or ii.get('extmetadata',{}).get('LicenseShortName',{}).get('value')!='Public domain': continue
         if re.search(r'(?i)detail|photo|stamp|grave|bust|statue|signature|\.pdf|\.tif|nude|γυμν',t): continue
-        files.setdefault(t,(q,ii['thumburl']))
+        files.setdefault(t,(q,ii.get('thumburl') or ii['url']))
     time.sleep(2)
 for q in ['Gyzis','Gysis','Iakovidis','Jakobides','Ιακωβίδης','Γύζης','Volanakis','Βολανάκης','"Nikiforos Lytras"','"Νικηφόρος Λύτρας"','"Nikolaos Lytras"','"Νίκος Λύτρας"','Vryzakis','Βρυζάκης','Pantazis painter','Sabbides','Savvidis painting','Roilos','Lembesis','Λεμπέσης','Altamouras','Αλταμούρας','Maleas','Μαλέας','Parthenis painting -Parthenon','"Theodoros Rallis"','Ralli painter orientalist','Xydias','Vokos','Chatzis painter','Χατζής ζωγράφος','Prosalentis','Kounelakis','Tsokos painting','Iatridis painting','Oikonomou painter Aristeidis','Zacharias painter Greek','Giallinas','Γιαλλινάς','Thomopoulos painting','Θωμόπουλος πίνακας','Mathiopoulos','Ektoras Doukas','Romanidis','Kalogeropoulos painting','Bokatsiambis','Triantafyllidis painting','"Theophilos Hatzimihail"','Θεόφιλος Χατζημιχαήλ','National Gallery Corfu Annex anagoria','National Gallery Athens Greek painting 19th century']:
     commons(q)
