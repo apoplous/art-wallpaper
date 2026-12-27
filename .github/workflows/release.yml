@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 env:
-  VERSION: v1.1
+  VERSION: v1.2
 
 jobs:
   build:

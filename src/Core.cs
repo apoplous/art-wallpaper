@@ -54,7 +54,7 @@ namespace ArtWallpaper
                 CheckUrl(u);
                 if (Override != null) return Override(u.AbsoluteUri);
                 var req = (HttpWebRequest)WebRequest.Create(u);
-                req.UserAgent = "ArtWallpaper/1.1 (personal desktop wallpaper app) .NET";
+                req.UserAgent = "ArtWallpaper/1.2 (https://github.com/apoplous/art-wallpaper)";
                 req.Accept = "application/json,image/*";
                 req.AllowAutoRedirect = false;   // every redirect is checked against the list
                 req.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
@@ -134,13 +134,13 @@ namespace ArtWallpaper
               "The Night Watch|Girl with a Pearl Earring|The Milkmaid (Vermeer)|View of Delft|Las Meninas|The Calling of Saint Matthew|The Swing (Fragonard)|The Art of Painting|The Embarkation for Cythera"),
             P("c19", "19th century: Romanticism and Realism", "19ος αιώνας: ρομαντισμός και ρεαλισμός",
               "Turner|Constable|Friedrich|Delacroix|Goya|Corot|Courbet|Millet|Winslow Homer|Frederic Edwin Church|Thomas Cole|Aivazovsky|Ingres|Daubigny|Whistler|Sargent",
-              "Wanderer above the Sea of Fog|The Fighting Temeraire|Liberty Leading the People|The Raft of the Medusa|The Hay Wain|The Gleaners|Ophelia (painting)|The Ninth Wave|Whistler's Mother|The Great Wave off Kanagawa|Rain, Steam and Speed – The Great Western Railway"),
+              "Wanderer above the Sea of Fog|The Fighting Temeraire|Liberty Leading the People|The Raft of the Medusa|The Hay Wain|The Gleaners|Ophelia (Millais)|The Ninth Wave|Whistler's Mother|The Great Wave off Kanagawa|Rain, Steam and Speed – The Great Western Railway"),
             P("impressionism", "Impressionism and Post-Impressionism", "Ιμπρεσιονισμός και μετα-ιμπρεσιονισμός",
               "Monet|Renoir|Degas|Pissarro|Sisley|Berthe Morisot|Mary Cassatt|Caillebotte|Cézanne|Van Gogh|Gauguin|Seurat|Signac|Toulouse-Lautrec|Boudin|Sorolla",
               "Impression, Sunrise|The Starry Night|Café Terrace at Night|Sunflowers (Van Gogh series)|Luncheon of the Boating Party|Bal du moulin de la Galette|A Sunday Afternoon on the Island of La Grande Jatte|Paris Street; Rainy Day|Wheatfield with Crows|The Card Players|The Floor Scrapers|Starry Night Over the Rhône"),
             P("modern", "Modern and abstract (to about 1930)", "Μοντέρνα και αφηρημένη (έως περίπου 1930)",
               "Klimt|Munch|Redon|Henri Rousseau|Vallotton|Hammershøi|Kandinsky|Paul Klee|Franz Marc|August Macke|Modigliani|Juan Gris|Vuillard|Bonnard|Odilon Redon|Marsden Hartley|Arthur Dove",
-              "The Kiss (Klimt)|The Scream|Composition VIII|Yellow-Red-Blue|Black Square|The Sleeping Gypsy|The Dream (Rousseau painting)|Senecio (Klee)|Broadway Boogie Woogie|Composition with Red, Blue and Yellow|The Large Blue Horses|The Ten Largest|Dance (Matisse)|Simultaneous Windows|Portrait of Adele Bloch-Bauer I|Death and Life"),
+              "The Kiss (Klimt)|The Scream|Composition VII|Black Square|The Sleeping Gypsy|The Dream (Rousseau painting)|Senecio (Klee)|Broadway Boogie Woogie|Composition with Red, Blue and Yellow|Blue Horse I|The Tower of Blue Horses|Fate of the Animals|Dance (Matisse)|White on White|Victory Boogie Woogie|Portrait of Adele Bloch-Bauer I|Death and Life"),
         };
     }
 

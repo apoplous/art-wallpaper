@@ -292,7 +292,7 @@ namespace ArtWallpaper
                     string result = Lang.T("returned no artwork", "δεν επέστρεψε έργο");
                     try
                     {
-                        var a = SourceKeys[k] == "met" ? sources.Met("Monet", new HashSet<string>())
+                        var a = SourceKeys[k] == "met" ? sources.Met("Van Gogh", new HashSet<string>())
                               : SourceKeys[k] == "cleveland" ? sources.Cleveland("Monet", new HashSet<string>())
                               : sources.Wiki("The Starry Night", new HashSet<string>());
                         if (a != null) { Net.Get(a.ImageUrl); result = "OK"; }
