@@ -36,7 +36,7 @@ namespace ArtWallpaper
         public static readonly string[] AllowedHosts = {
             "collectionapi.metmuseum.org", "images.metmuseum.org", "images2.metmuseum.org",
             "openaccess-api.clevelandart.org", "openaccess-cdn.clevelandart.org",
-            "en.wikipedia.org", "commons.wikimedia.org", "upload.wikimedia.org",
+            "en.wikipedia.org", "commons.wikimedia.org", "upload.wikimedia.org", "thumb.wikimedia.org",
             "data.rijksmuseum.nl", "id.rijksmuseum.nl", "iiif.micr.io" };
         public static Func<string, byte[]> Override; // used by tests only
         const int MaxBytes = 80 * 1024 * 1024;
@@ -127,18 +127,16 @@ namespace ArtWallpaper
         }
 
         public static readonly Dictionary<string, string[]> Dutch = new Dictionary<string, string[]> {
-            { "renaissance", A("Lucas van Leyden|Jan van Scorel|Maarten van Heemskerck|Joachim Beuckelaer|Cornelis Cornelisz. van Haarlem") },
+            { "renaissance", A("Lucas van Leyden|Jan van Scorel|Maarten van Heemskerck|Cornelis Cornelisz. van Haarlem") },
             { "baroque", A("Rembrandt van Rijn|Johannes Vermeer|Frans Hals|Jan Havicksz. Steen|Jacob van Ruisdael|Pieter de Hooch|Judith Leyster|Hendrick Avercamp|Aelbert Cuyp|Meindert Hobbema|Paulus Potter|Gerard ter Borch|Gabriël Metsu|Willem Claesz. Heda|Rachel Ruysch|Adriaen Coorte|Jan van Goyen|Emanuel de Witte|Pieter Jansz. Saenredam|Nicolaes Maes|Willem van de Velde|Jan Asselijn|Cornelis Troost") },
             { "c19", A("George Hendrik Breitner|Jozef Israëls|Anton Mauve|Jacob Maris|Johan Barthold Jongkind|Willem Roelofs|Johannes Bosboom|Wijnand Nuijen") },
             { "impressionism", A("Vincent van Gogh|Isaac Israels|Willem Maris") },
-            { "modern", A("Jan Toorop|Piet Mondriaan|Leo Gestel") },
+            { "modern", A("Jan Toorop|Piet Mondriaan") },
         };
 
         // Greek painters: hand-picked files on Wikimedia Commons (file | artist | artist in Greek | title | title in Greek).
         public static readonly string[] Greek = {
             "Gysis Nikolaos After the destruction of Psara.jpg|Nikolaos Gyzis|Νικόλαος Γύζης|After the Destruction of Psara|Μετά την καταστροφή των Ψαρών",
-            "Gysis Nikolaos Koukou.jpg|Nikolaos Gyzis|Νικόλαος Γύζης|Peek-a-boo|Κούκου",
-            "Gysis, Nicholas — Siegesfeier im Jahr 1870 — 1871.JPG|Nikolaos Gyzis|Νικόλαος Γύζης|Victory Celebration|Επινίκια",
             "George Iakovidis - Children's Concert.JPG|Georgios Jakobides|Γεώργιος Ιακωβίδης|Children's Concert|Παιδική συναυλία",
             "Georgios Jakobides - Peek a boo (ca.1896).jpg|Georgios Jakobides|Γεώργιος Ιακωβίδης|Peek-a-boo|Κούκου",
             "Γεώργιος Ιακωβίδης - Μητρική στοργή.jpg|Georgios Jakobides|Γεώργιος Ιακωβίδης|A Mother's Love|Μητρική στοργή",
@@ -155,10 +153,7 @@ namespace ArtWallpaper
             "Theodoros Vryzakis - The sortie of Missolonghi.jpg|Theodoros Vryzakis|Θεόδωρος Βρυζάκης|The Sortie of Missolonghi|Η έξοδος του Μεσολογγίου",
             "Η άφιξη του Λόρδου Βύρωνα στο Μεσολόγγι.jpg|Theodoros Vryzakis|Θεόδωρος Βρυζάκης|Lord Byron Arrives at Missolonghi|Η υποδοχή του Λόρδου Βύρωνα στο Μεσολόγγι",
             "\"Two Warriors\" (1855) - Theodoros Vryzakis (1819-1878).jpg|Theodoros Vryzakis|Θεόδωρος Βρυζάκης|Two Warriors|Δύο πολεμιστές",
-            "Periclès Pantazis - L' Enfant au cerceau.jpg|Periklis Pantazis|Περικλής Πανταζής|Child with a Hoop|Το παιδί με το στεφάνι",
             "Périclès Pantazis-La plage à Blankenbergh.jpg|Periklis Pantazis|Περικλής Πανταζής|The Beach at Blankenberge|Η παραλία του Μπλάνκενμπεργκε",
-            "Pantazis - La colline sablonneuse.jpg|Periklis Pantazis|Περικλής Πανταζής|The Sandy Hill|Ο αμμόλοφος",
-            "Stilleven met vruchten, Périclès Pantazis, 1873, Koninklijk Museum voor Schone Kunsten Gent, 1931-C.jpg|Periklis Pantazis|Περικλής Πανταζής|Still Life with Fruit|Νεκρή φύση με φρούτα",
             "1883 Pantazis Landscape National Gallery - Corfu Annex anagoria.jpg|Periklis Pantazis|Περικλής Πανταζής|Landscape|Τοπίο",
             "Savvidis-Hookah.jpg|Symeon Sabbides|Συμεών Σαββίδης|The Hookah|Ναργιλές",
             "Savvidis-Excursion.jpg|Symeon Sabbides|Συμεών Σαββίδης|The Excursion|Εκδρομή",
@@ -176,7 +171,7 @@ namespace ArtWallpaper
         public static readonly Period[] Periods = {
             P("renaissance", "Renaissance", "Αναγέννηση",
               "Botticelli|Raphael|Titian|Bellini|Bruegel|Dürer|Cranach|Holbein|Veronese|Tintoretto|El Greco|Memling|Giorgione|Bronzino|Carpaccio|Mantegna|Leonardo|Perugino|Ghirlandaio|Filippo Lippi|Fra Angelico|Correggio|Lorenzo Lotto|Parmigianino|Andrea del Sarto|Gerard David|Rogier van der Weyden|Jan van Eyck|Patinir",
-              "The Birth of Venus|Primavera (Botticelli)|Mona Lisa|The School of Athens|The Arnolfini Portrait|Hunters in the Snow|The Tower of Babel (Bruegel)|Venus of Urbino|Lady with an Ermine|The Garden of Earthly Delights|Sistine Madonna|The Tempest (Giorgione)|The Ambassadors (Holbein)|The Creation of Adam|The Last Supper (Leonardo)|The Annunciation (Leonardo)|The Triumph of Galatea"),
+              "The Birth of Venus|Primavera (Botticelli)|Mona Lisa|The School of Athens|The Arnolfini Portrait|Hunters in the Snow|The Tower of Babel (Bruegel)|Venus of Urbino|Lady with an Ermine|The Garden of Earthly Delights|Sistine Madonna|The Tempest (Giorgione)|The Ambassadors (Holbein)|The Creation of Adam|The Last Supper (Leonardo)|The Triumph of Galatea"),
             P("baroque", "Baroque and 18th century", "Μπαρόκ και 18ος αιώνας",
               "Rembrandt|Vermeer|Caravaggio|Rubens|Velázquez|Poussin|Claude Lorrain|Ruisdael|Frans Hals|La Tour|Canaletto|Guardi|Watteau|Chardin|Fragonard|Tiepolo|Murillo|Zurbarán|Ribera|Van Dyck|Artemisia Gentileschi|Guido Reni|Cuyp|Hobbema|Jan Steen|Pieter de Hooch|Boucher|Vigée Le Brun|Gainsborough|Reynolds|Hogarth|Longhi",
               "The Night Watch|Girl with a Pearl Earring|The Milkmaid (Vermeer)|View of Delft|Las Meninas|The Calling of Saint Matthew|The Swing (Fragonard)|The Art of Painting|The Embarkation for Cythera|The Anatomy Lesson of Dr. Nicolaes Tulp|Judith Slaying Holofernes (Artemisia Gentileschi, Naples)|The Jewish Bride|The Geographer|The Astronomer (Vermeer)"),
@@ -185,10 +180,10 @@ namespace ArtWallpaper
               "Wanderer above the Sea of Fog|The Fighting Temeraire|Liberty Leading the People|The Raft of the Medusa|The Hay Wain|The Gleaners|Ophelia (Millais)|The Ninth Wave|Whistler's Mother|The Great Wave off Kanagawa|Rain, Steam and Speed – The Great Western Railway|The Third of May 1808|The Voyage of Life|The Sea of Ice|Chalk Cliffs on Rügen|Olympia (Manet)|A Bar at the Folies-Bergère|The Lady of Shalott (painting)"),
             P("impressionism", "Impressionism and Post-Impressionism", "Ιμπρεσιονισμός και μετα-ιμπρεσιονισμός",
               "Monet|Renoir|Degas|Pissarro|Sisley|Berthe Morisot|Mary Cassatt|Caillebotte|Cézanne|Van Gogh|Gauguin|Seurat|Signac|Toulouse-Lautrec|Boudin|Sorolla|Guillaumin|Childe Hassam|Theodore Robinson|John Henry Twachtman|William Merritt Chase|Henri Edmond Cross|Émile Bernard",
-              "Impression, Sunrise|The Starry Night|Café Terrace at Night|Sunflowers (Van Gogh series)|Luncheon of the Boating Party|Bal du moulin de la Galette|A Sunday Afternoon on the Island of La Grande Jatte|Paris Street; Rainy Day|Wheatfield with Crows|The Card Players|The Floor Scrapers|Starry Night Over the Rhône|The Bedroom|Irises (painting)|Almond Blossoms|Where Do We Come From? What Are We? Where Are We Going?|Woman with a Parasol – Madame Monet and Her Son|The Dance Class (Degas, Metropolitan Museum of Art)"),
+              "Impression, Sunrise|The Starry Night|Café Terrace at Night|Sunflowers (Van Gogh series)|Luncheon of the Boating Party|Bal du moulin de la Galette|A Sunday Afternoon on the Island of La Grande Jatte|Paris Street; Rainy Day|Wheatfield with Crows|The Card Players|The Floor Scrapers|Starry Night Over the Rhône|Bedroom in Arles|Irises (painting)|Almond Blossoms|Where Do We Come From? What Are We? Where Are We Going?|Woman with a Parasol – Madame Monet and Her Son|The Dance Class (Degas, Metropolitan Museum of Art)"),
             P("modern", "Modern and abstract (to about 1930)", "Μοντέρνα και αφηρημένη (έως περίπου 1930)",
               "Klimt|Munch|Redon|Henri Rousseau|Vallotton|Hammershøi|Kandinsky|Paul Klee|Franz Marc|August Macke|Modigliani|Juan Gris|Vuillard|Bonnard|Odilon Redon|Marsden Hartley|Arthur Dove|Matisse|Derain|Vlaminck|Robert Delaunay|Kirchner|Jawlensky|Lyonel Feininger|Charles Demuth",
-              "The Kiss (Klimt)|The Scream|Composition VII|Black Square|The Sleeping Gypsy|The Dream (Rousseau painting)|Senecio (Klee)|Broadway Boogie Woogie|Composition with Red, Blue and Yellow|Blue Horse I|The Tower of Blue Horses|Fate of the Animals|Dance (Matisse)|White on White|Victory Boogie Woogie|Portrait of Adele Bloch-Bauer I|Death and Life|The Dance of Life|Nude Descending a Staircase, No. 2|I and the Village"),
+              "The Kiss (Klimt)|The Scream|Composition VII|Black Square|The Sleeping Gypsy|The Dream (Rousseau painting)|Senecio (Klee)|Broadway Boogie Woogie|Composition with Red, Blue and Yellow|Blue Horse I|The Tower of Blue Horses|Fate of the Animals|Dance (Matisse)|White on White|Victory Boogie Woogie|Portrait of Adele Bloch-Bauer I|Death and Life|Nude Descending a Staircase, No. 2|I and the Village"),
         };
     }
 
