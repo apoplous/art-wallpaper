@@ -54,7 +54,7 @@ namespace ArtWallpaper
                 CheckUrl(u);
                 if (Override != null) return Override(u.AbsoluteUri);
                 var req = (HttpWebRequest)WebRequest.Create(u);
-                req.UserAgent = "ArtWallpaper/1.3 (https://github.com/apoplous/art-wallpaper)";
+                req.UserAgent = "ArtWallpaper/1.4 (https://github.com/apoplous/art-wallpaper)";
                 req.Accept = "application/json,image/*";
                 req.AllowAutoRedirect = false;   // every redirect is checked against the list
                 req.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
@@ -224,6 +224,26 @@ namespace ArtWallpaper
                     PageUrl = "https://en.wikipedia.org/wiki/" + Uri.EscapeDataString(title.Replace(' ', '_')), ImageUrl = img };
             }
             return null;
+        }
+    }
+
+    // Removes the autostart entry, the data folder and the program file.
+    public static class Uninstaller
+    {
+        public static void Start(string dataDir, string exePath)
+        {
+            using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true))
+                if (k != null) k.DeleteValue("ArtWallpaper", false);
+            // A running exe cannot delete itself, so a hidden command does it a few seconds after we exit.
+            // The paths travel as variables, so characters like & or % in a user name are harmless.
+            var p = new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"),
+                "/d /v:on /c \"ping 127.0.0.1 -n 4 >nul & del /f /q \"!AW_EXE!\" & rmdir /s /q \"!AW_DIR!\"\"");
+            p.UseShellExecute = false;
+            p.CreateNoWindow = true;
+            p.WorkingDirectory = Environment.SystemDirectory;
+            p.EnvironmentVariables["AW_EXE"] = exePath;
+            p.EnvironmentVariables["AW_DIR"] = dataDir;
+            System.Diagnostics.Process.Start(p);
         }
     }
 

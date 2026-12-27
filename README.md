@@ -13,7 +13,7 @@ A small Windows tray app that changes your desktop wallpaper to a painting at an
 2. Double-click `install.bat`. No administrator rights needed. The app is compiled on your computer from `src`.
 3. Right-click the tray icon for settings. Double-click it for the next artwork.
 
-To remove it, run `uninstall.bat`.
+To remove it, right-click the tray icon and choose **Uninstall…**, or run `uninstall.bat`. To upgrade, run `install.bat` from the new version.
 
 ## Privacy
 

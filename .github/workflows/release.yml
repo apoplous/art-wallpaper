@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 env:
-  VERSION: v1.3
+  VERSION: v1.4
 
 jobs:
   build:
@@ -32,6 +32,12 @@ jobs:
         run: |
           cd dist
           LiveCheck.exe
+
+      - name: Check uninstall
+        shell: cmd
+        run: |
+          cd dist
+          LiveCheck.exe uninstall-test
 
       - name: Publish release
         shell: bash

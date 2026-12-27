@@ -158,6 +158,7 @@ namespace ArtWallpaper
             }
             m.Items.Add(language);
             m.Items.Add(new ToolStripSeparator());
+            m.Items.Add(Item(Lang.T("Uninstall…", "Απεγκατάσταση…"), Uninstall));
             m.Items.Add(Item(Lang.T("Exit", "Έξοδος"), delegate { tray.Visible = false; ExitThread(); }));
             var old = tray.ContextMenuStrip;
             tray.ContextMenuStrip = m;
@@ -304,6 +305,18 @@ namespace ArtWallpaper
             });
             t.IsBackground = true;
             t.Start();
+        }
+
+        void Uninstall()
+        {
+            var text = Lang.T("Remove the program and its settings from this computer?\n\nArtworks you saved to Pictures are kept. The current wallpaper stays until you change it.",
+                              "Να αφαιρεθεί το πρόγραμμα και οι ρυθμίσεις του από τον υπολογιστή;\n\nΤα έργα που αποθήκευσες στις Εικόνες μένουν. Η τωρινή ταπετσαρία μένει μέχρι να την αλλάξεις.");
+            if (MessageBox.Show(text, Lang.T("Uninstall", "Απεγκατάσταση"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+            timer.Stop();
+            try { Uninstaller.Start(dir, Application.ExecutablePath); }
+            catch (Exception e) { Log(e); timer.Start(); MessageBox.Show(e.Message, Lang.T("Uninstall failed", "Η απεγκατάσταση απέτυχε")); return; }
+            tray.Visible = false;
+            ExitThread();
         }
 
         static bool Autostart()
