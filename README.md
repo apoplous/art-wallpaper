@@ -7,6 +7,8 @@ A small Windows tray app that changes your desktop wallpaper to a painting at an
 - The whole painting is shown, never cropped
 - Menu in English or Greek (**Language / Γλώσσα**)
 
+- Thousands of works; each source is picked in proportion to the size of its collection
+
 ## Install (Windows 10/11)
 
 1. Download the zip from [Releases](https://github.com/apoplous/art-wallpaper/releases/latest) and extract all of it.

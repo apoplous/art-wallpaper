@@ -24,7 +24,17 @@ static class LiveCheck
         failed += Check("Cleveland", () => s.Cleveland("Monet", new HashSet<string>()));
         failed += Check("Wikipedia", () => s.Wiki("The Starry Night", new HashSet<string>()));
         failed += Check("Rijksmuseum", () => s.Rijks("Johannes Vermeer", new HashSet<string>()));
-        failed += Check("Greek", () => s.GreekWork(Catalog.Greek[0], new HashSet<string>()));
+        failed += Check("Greek", () => s.GreekWork(Works.Greek[0], new HashSet<string>()));
+        foreach (var period in Catalog.Periods)
+        {
+            var copy = period;
+            failed += Check("Famous " + copy.LabelEn, () =>
+            {
+                for (int n = 0; n < 5; n++) { var a = s.Draw("wiki", copy, new HashSet<string>()); if (a != null) return a; Thread.Sleep(2000); }
+                return null;
+            });
+            Thread.Sleep(3000);
+        }
         return failed;
     }
 

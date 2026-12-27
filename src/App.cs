@@ -209,16 +209,20 @@ namespace ArtWallpaper
             var skip = new HashSet<string>(cfg.Blocked);
             skip.UnionWith(cfg.Recent);
             bool caption = cfg.Caption;
+            var blocked = new List<string>(cfg.Blocked);
+            var current = cfg.Current == null ? "" : cfg.Current.Id;
             var outFile = Path.Combine(cache, DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".jpg");
 
             var t = new Thread(delegate()
             {
                 Artwork found = null;
-                for (int attempt = 0; attempt < 12 && found == null; attempt++)
+                for (int attempt = 0; attempt < 16 && found == null; attempt++)
                 {
+                    // a small collection can run out of unseen works: then allow repeats
+                    if (attempt == 8) { skip = new HashSet<string>(blocked); skip.Add(current); }
                     try
                     {
-                        var art = sources.Draw(keys[rnd.Next(keys.Count)], periods[rnd.Next(periods.Count)], skip);
+                        var art = sources.Draw(sources.PickSource(keys), periods[rnd.Next(periods.Count)], skip);
                         if (art == null) continue;
                         Composer.Compose(Net.Get(art.ImageUrl), art, screen.Width, screen.Height, caption, outFile);
                         found = art;
@@ -246,7 +250,7 @@ namespace ArtWallpaper
                 SetWallpaper(file);
                 cfg.Current = art; cfg.CurrentFile = file; cfg.LastChangeUtc = DateTime.UtcNow;
                 cfg.Recent.Add(art.Id);
-                while (cfg.Recent.Count > 150) cfg.Recent.RemoveAt(0);
+                while (cfg.Recent.Count > 1000) cfg.Recent.RemoveAt(0);
                 Save(); BuildMenu(); Trim();
             }
             catch (Exception e) { Log(e); if (manual) Say(Lang.T("Wallpaper not changed", "Δεν άλλαξε η ταπετσαρία"), e.Message); }
@@ -299,7 +303,7 @@ namespace ArtWallpaper
                               : SourceKeys[k] == "cleveland" ? sources.Cleveland("Monet", new HashSet<string>())
                               : SourceKeys[k] == "wiki" ? sources.Wiki("The Starry Night", new HashSet<string>())
                               : SourceKeys[k] == "rijks" ? sources.Rijks("Johannes Vermeer", new HashSet<string>())
-                              : sources.GreekWork(Catalog.Greek[0], new HashSet<string>());
+                              : sources.GreekWork(Works.Greek[0], new HashSet<string>());
                         if (a != null) { Net.Get(a.ImageUrl); result = "OK"; }
                     }
                     catch (Exception e) { Log(e); result = e.Message; }

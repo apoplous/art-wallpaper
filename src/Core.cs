@@ -55,7 +55,7 @@ namespace ArtWallpaper
                 CheckUrl(u);
                 if (Override != null) return Override(u.AbsoluteUri);
                 var req = (HttpWebRequest)WebRequest.Create(u);
-                req.UserAgent = "ArtWallpaper/1.5 (https://github.com/apoplous/art-wallpaper)";
+                req.UserAgent = "ArtWallpaper/1.6 (https://github.com/apoplous/art-wallpaper)";
                 req.Accept = "application/json,image/*,*/*;q=0.5";
                 req.AllowAutoRedirect = false;   // every redirect is checked against the list
                 req.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
@@ -115,15 +115,14 @@ namespace ArtWallpaper
         public string Key, LabelEn, LabelEl;
         public string Label { get { return Lang.T(LabelEn, LabelEl); } }
         public string[] Artists;     // searched in the Met and Cleveland
-        public string[] Famous;      // English Wikipedia article titles
-    }
+            }
 
     public static class Catalog
     {
         static string[] A(string s) { return s.Split('|'); }
-        static Period P(string key, string en, string el, string artists, string famous)
+        static Period P(string key, string en, string el, string artists)
         {
-            return new Period { Key = key, LabelEn = en, LabelEl = el, Artists = A(artists), Famous = A(famous) };
+            return new Period { Key = key, LabelEn = en, LabelEl = el, Artists = A(artists) };
         }
 
         public static readonly Dictionary<string, string[]> Dutch = new Dictionary<string, string[]> {
@@ -134,56 +133,17 @@ namespace ArtWallpaper
             { "modern", A("Jan Toorop|Piet Mondriaan") },
         };
 
-        // Greek painters: hand-picked files on Wikimedia Commons (file | artist | artist in Greek | title | title in Greek).
-        public static readonly string[] Greek = {
-            "Gysis Nikolaos After the destruction of Psara.jpg|Nikolaos Gyzis|Νικόλαος Γύζης|After the Destruction of Psara|Μετά την καταστροφή των Ψαρών",
-            "George Iakovidis - Children's Concert.JPG|Georgios Jakobides|Γεώργιος Ιακωβίδης|Children's Concert|Παιδική συναυλία",
-            "Georgios Jakobides - Peek a boo (ca.1896).jpg|Georgios Jakobides|Γεώργιος Ιακωβίδης|Peek-a-boo|Κούκου",
-            "Γεώργιος Ιακωβίδης - Μητρική στοργή.jpg|Georgios Jakobides|Γεώργιος Ιακωβίδης|A Mother's Love|Μητρική στοργή",
-            "Lytras-nikiforos-pyrpolisi-tourkikis-navarhidas-apo-kanari.jpeg|Nikiforos Lytras|Νικηφόρος Λύτρας|Kanaris Burns the Turkish Flagship|Η πυρπόληση της τουρκικής ναυαρχίδας από τον Κανάρη",
-            "Lytras Nikephoros - The Dirge in Psara (before 1888).jpg|Nikiforos Lytras|Νικηφόρος Λύτρας|The Dirge in Psara|Το μοιρολόι στα Ψαρά",
-            "Nikiforos Lytras - Awaiting (ca. 1895-1900).jpg|Nikiforos Lytras|Νικηφόρος Λύτρας|Awaiting|Η αναμονή",
-            "1872 Volanakis Boats and children on the beach National Gallery - Corfu Annex anagoria.jpg|Konstantinos Volanakis|Κωνσταντίνος Βολανάκης|Boats and Children on the Beach|Βάρκες και παιδιά στην ακτή",
-            "Constantine Volanakis - After the inauguration, Corinth canal 1893.jpg|Konstantinos Volanakis|Κωνσταντίνος Βολανάκης|After the Opening of the Corinth Canal|Μετά τα εγκαίνια της διώρυγας της Κορίνθου",
-            "Constantine Volanakis - The Pier (1875).jpg|Konstantinos Volanakis|Κωνσταντίνος Βολανάκης|The Pier|Η αποβάθρα",
-            "Constantinos Volanakis Fishing light oil-on-canvas-63x114cm-1899.jpg|Konstantinos Volanakis|Κωνσταντίνος Βολανάκης|Fishing by Lamplight|Πυροφάνι",
-            "Κωνσταντίνος Βολανάκης - Η διάβαση.jpg|Konstantinos Volanakis|Κωνσταντίνος Βολανάκης|The Crossing|Η διάβαση",
-            "Βολανάκης, Κωνσταντίνος - Αραγμένα καράβια, π. 1886-1890.jpg|Konstantinos Volanakis|Κωνσταντίνος Βολανάκης|Moored Ships|Αραγμένα καράβια",
-            "Volanakis Constantine Along the coast.jpg|Konstantinos Volanakis|Κωνσταντίνος Βολανάκης|Along the Coast|Κατά μήκος της ακτής",
-            "Theodoros Vryzakis - The sortie of Missolonghi.jpg|Theodoros Vryzakis|Θεόδωρος Βρυζάκης|The Sortie of Missolonghi|Η έξοδος του Μεσολογγίου",
-            "Η άφιξη του Λόρδου Βύρωνα στο Μεσολόγγι.jpg|Theodoros Vryzakis|Θεόδωρος Βρυζάκης|Lord Byron Arrives at Missolonghi|Η υποδοχή του Λόρδου Βύρωνα στο Μεσολόγγι",
-            "\"Two Warriors\" (1855) - Theodoros Vryzakis (1819-1878).jpg|Theodoros Vryzakis|Θεόδωρος Βρυζάκης|Two Warriors|Δύο πολεμιστές",
-            "Périclès Pantazis-La plage à Blankenbergh.jpg|Periklis Pantazis|Περικλής Πανταζής|The Beach at Blankenberge|Η παραλία του Μπλάνκενμπεργκε",
-            "1883 Pantazis Landscape National Gallery - Corfu Annex anagoria.jpg|Periklis Pantazis|Περικλής Πανταζής|Landscape|Τοπίο",
-            "Savvidis-Hookah.jpg|Symeon Sabbides|Συμεών Σαββίδης|The Hookah|Ναργιλές",
-            "Savvidis-Excursion.jpg|Symeon Sabbides|Συμεών Σαββίδης|The Excursion|Εκδρομή",
-            "Savvidis-Pink.jpg|Symeon Sabbides|Συμεών Σαββίδης|Study in Pink|Σπουδή σε ροζ",
-            "Επιστροφή από την Αίγυπτο.jpg|Symeon Sabbides|Συμεών Σαββίδης|Return from Egypt|Επιστροφή από την Αίγυπτο",
-            "1908 Roilos Akropolis National Gallery - Corfu Annex anagoria.jpg|Georgios Roilos|Γεώργιος Ροϊλός|The Acropolis|Η Ακρόπολη",
-            "Roilos-georgios-plystres-venetia.jpeg|Georgios Roilos|Γεώργιος Ροϊλός|Washerwomen in Venice|Πλύστρες στη Βενετία",
-            "Nikolaos Lytras The milk.jpg|Nikolaos Lytras|Νικόλαος Λύτρας|The Milk|Το γάλα",
-            "Nikolaos Lytras Kyveli c1920.jpg|Nikolaos Lytras|Νικόλαος Λύτρας|Kyveli|Κυβέλη",
-            "Nikolaos Lytras Penteli oil on canvas 45x71cm 1915-1920.jpg|Nikolaos Lytras|Νικόλαος Λύτρας|Penteli|Πεντέλη",
-            "Νίκος Λύτρας, Το γαϊδουράκι.jpg|Nikolaos Lytras|Νικόλαος Λύτρας|The Little Donkey|Το γαϊδουράκι",
-            "Λύτρας Νίκος - Βάρκα με πανί (Πάνορμος, Τήνος), π. 1925.jpg|Nikolaos Lytras|Νικόλαος Λύτρας|Sailing Boat, Panormos, Tinos|Βάρκα με πανί (Πάνορμος, Τήνος)",
-        };
-
         public static readonly Period[] Periods = {
             P("renaissance", "Renaissance", "Αναγέννηση",
-              "Botticelli|Raphael|Titian|Bellini|Bruegel|Dürer|Cranach|Holbein|Veronese|Tintoretto|El Greco|Memling|Giorgione|Bronzino|Carpaccio|Mantegna|Leonardo|Perugino|Ghirlandaio|Filippo Lippi|Fra Angelico|Correggio|Lorenzo Lotto|Parmigianino|Andrea del Sarto|Gerard David|Rogier van der Weyden|Jan van Eyck|Patinir",
-              "The Birth of Venus|Primavera (Botticelli)|Mona Lisa|The School of Athens|The Arnolfini Portrait|Hunters in the Snow|The Tower of Babel (Bruegel)|Venus of Urbino|Lady with an Ermine|The Garden of Earthly Delights|Sistine Madonna|The Tempest (Giorgione)|The Ambassadors (Holbein)|The Creation of Adam|The Last Supper (Leonardo)|The Triumph of Galatea"),
+              "Botticelli|Raphael|Titian|Bellini|Bruegel|Dürer|Cranach|Holbein|Veronese|Tintoretto|El Greco|Memling|Giorgione|Bronzino|Carpaccio|Mantegna|Leonardo|Perugino|Ghirlandaio|Filippo Lippi|Fra Angelico|Correggio|Lorenzo Lotto|Parmigianino|Andrea del Sarto|Gerard David|Rogier van der Weyden|Jan van Eyck|Patinir"),
             P("baroque", "Baroque and 18th century", "Μπαρόκ και 18ος αιώνας",
-              "Rembrandt|Vermeer|Caravaggio|Rubens|Velázquez|Poussin|Claude Lorrain|Ruisdael|Frans Hals|La Tour|Canaletto|Guardi|Watteau|Chardin|Fragonard|Tiepolo|Murillo|Zurbarán|Ribera|Van Dyck|Artemisia Gentileschi|Guido Reni|Cuyp|Hobbema|Jan Steen|Pieter de Hooch|Boucher|Vigée Le Brun|Gainsborough|Reynolds|Hogarth|Longhi",
-              "The Night Watch|Girl with a Pearl Earring|The Milkmaid (Vermeer)|View of Delft|Las Meninas|The Calling of Saint Matthew|The Swing (Fragonard)|The Art of Painting|The Embarkation for Cythera|The Anatomy Lesson of Dr. Nicolaes Tulp|Judith Slaying Holofernes (Artemisia Gentileschi, Naples)|The Jewish Bride|The Geographer|The Astronomer (Vermeer)"),
+              "Rembrandt|Vermeer|Caravaggio|Rubens|Velázquez|Poussin|Claude Lorrain|Ruisdael|Frans Hals|La Tour|Canaletto|Guardi|Watteau|Chardin|Fragonard|Tiepolo|Murillo|Zurbarán|Ribera|Van Dyck|Artemisia Gentileschi|Guido Reni|Cuyp|Hobbema|Jan Steen|Pieter de Hooch|Boucher|Vigée Le Brun|Gainsborough|Reynolds|Hogarth|Longhi"),
             P("c19", "19th century: Romanticism and Realism", "19ος αιώνας: ρομαντισμός και ρεαλισμός",
-              "Turner|Constable|Friedrich|Delacroix|Goya|Corot|Courbet|Millet|Winslow Homer|Frederic Edwin Church|Thomas Cole|Aivazovsky|Ingres|Daubigny|Whistler|Sargent|Théodore Rousseau|Manet|Bierstadt|Asher B. Durand|John Frederick Kensett|Fantin-Latour|Bouguereau|Gérôme|Rosa Bonheur|Jongkind|Eakins|John Martin",
-              "Wanderer above the Sea of Fog|The Fighting Temeraire|Liberty Leading the People|The Raft of the Medusa|The Hay Wain|The Gleaners|Ophelia (Millais)|The Ninth Wave|Whistler's Mother|The Great Wave off Kanagawa|Rain, Steam and Speed – The Great Western Railway|The Third of May 1808|The Voyage of Life|The Sea of Ice|Chalk Cliffs on Rügen|Olympia (Manet)|A Bar at the Folies-Bergère|The Lady of Shalott (painting)"),
+              "Turner|Constable|Friedrich|Delacroix|Goya|Corot|Courbet|Millet|Winslow Homer|Frederic Edwin Church|Thomas Cole|Aivazovsky|Ingres|Daubigny|Whistler|Sargent|Théodore Rousseau|Manet|Bierstadt|Asher B. Durand|John Frederick Kensett|Fantin-Latour|Bouguereau|Gérôme|Rosa Bonheur|Jongkind|Eakins|John Martin"),
             P("impressionism", "Impressionism and Post-Impressionism", "Ιμπρεσιονισμός και μετα-ιμπρεσιονισμός",
-              "Monet|Renoir|Degas|Pissarro|Sisley|Berthe Morisot|Mary Cassatt|Caillebotte|Cézanne|Van Gogh|Gauguin|Seurat|Signac|Toulouse-Lautrec|Boudin|Sorolla|Guillaumin|Childe Hassam|Theodore Robinson|John Henry Twachtman|William Merritt Chase|Henri Edmond Cross|Émile Bernard",
-              "Impression, Sunrise|The Starry Night|Café Terrace at Night|Sunflowers (Van Gogh series)|Luncheon of the Boating Party|Bal du moulin de la Galette|A Sunday Afternoon on the Island of La Grande Jatte|Paris Street; Rainy Day|Wheatfield with Crows|The Card Players|The Floor Scrapers|Starry Night Over the Rhône|Bedroom in Arles|Irises (painting)|Almond Blossoms|Where Do We Come From? What Are We? Where Are We Going?|Woman with a Parasol – Madame Monet and Her Son|The Dance Class (Degas, Metropolitan Museum of Art)"),
+              "Monet|Renoir|Degas|Pissarro|Sisley|Berthe Morisot|Mary Cassatt|Caillebotte|Cézanne|Van Gogh|Gauguin|Seurat|Signac|Toulouse-Lautrec|Boudin|Sorolla|Guillaumin|Childe Hassam|Theodore Robinson|John Henry Twachtman|William Merritt Chase|Henri Edmond Cross|Émile Bernard"),
             P("modern", "Modern and abstract (to about 1930)", "Μοντέρνα και αφηρημένη (έως περίπου 1930)",
-              "Klimt|Munch|Redon|Henri Rousseau|Vallotton|Hammershøi|Kandinsky|Paul Klee|Franz Marc|August Macke|Modigliani|Juan Gris|Vuillard|Bonnard|Odilon Redon|Marsden Hartley|Arthur Dove|Matisse|Derain|Vlaminck|Robert Delaunay|Kirchner|Jawlensky|Lyonel Feininger|Charles Demuth",
-              "The Kiss (Klimt)|The Scream|Composition VII|Black Square|The Sleeping Gypsy|The Dream (Rousseau painting)|Senecio (Klee)|Broadway Boogie Woogie|Composition with Red, Blue and Yellow|Blue Horse I|The Tower of Blue Horses|Fate of the Animals|Dance (Matisse)|White on White|Victory Boogie Woogie|Portrait of Adele Bloch-Bauer I|Death and Life|Nude Descending a Staircase, No. 2|I and the Village"),
+              "Klimt|Munch|Redon|Henri Rousseau|Vallotton|Hammershøi|Kandinsky|Paul Klee|Franz Marc|August Macke|Modigliani|Juan Gris|Vuillard|Bonnard|Odilon Redon|Marsden Hartley|Arthur Dove|Matisse|Derain|Vlaminck|Robert Delaunay|Kirchner|Jawlensky|Lyonel Feininger|Charles Demuth"),
         };
     }
 
@@ -192,6 +152,39 @@ namespace ArtWallpaper
         readonly Random rnd = new Random();
 
         T Pick<T>(IList<T> list) { return list[rnd.Next(list.Count)]; }
+
+        static List<string>[] byPeriod;
+        static List<string> Famous(int period)
+        {
+            if (byPeriod == null)
+            {
+                var lists = new List<string>[Catalog.Periods.Length];
+                for (int i = 0; i < lists.Length; i++) lists[i] = new List<string>();
+                foreach (var e in Works.Famous) lists[e[0] - '0'].Add(e);
+                byPeriod = lists;
+            }
+            return byPeriod[period];
+        }
+
+        // Each source is drawn in proportion to the size of its collection
+        // (the two large museum figures are estimates).
+        public static int Weight(string source)
+        {
+            if (source == "met") return 1000;
+            if (source == "cleveland") return 500;
+            if (source == "rijks") return 450;
+            if (source == "greek") return Works.Greek.Length;
+            return Works.Famous.Length;
+        }
+
+        public string PickSource(IList<string> enabled)
+        {
+            int total = 0;
+            foreach (var s in enabled) total += Weight(s);
+            int n = rnd.Next(total);
+            foreach (var s in enabled) { n -= Weight(s); if (n < 0) return s; }
+            return enabled[enabled.Count - 1];
+        }
 
         // Returns null when this particular draw gives nothing usable; the caller simply tries again.
         public Artwork Draw(string source, Period p, HashSet<string> skip)
@@ -203,8 +196,16 @@ namespace ArtWallpaper
                 string[] dutch;
                 return Catalog.Dutch.TryGetValue(p.Key, out dutch) ? Rijks(Pick(dutch), skip) : null;
             }
-            if (source == "greek") return GreekWork(Pick(Catalog.Greek), skip);
-            return Wiki(Pick(p.Famous), skip);
+            if (source == "greek")
+            {
+                var left = new List<string>();
+                foreach (var e in Works.Greek) if (!skip.Contains("greek:" + e.Split('|')[0])) left.Add(e);
+                return left.Count == 0 ? null : GreekWork(Pick(left), skip);
+            }
+            var entry = Pick(Famous(Array.IndexOf(Catalog.Periods, p))).Split('|');
+            var art = Wiki(entry[1], skip);
+            if (art != null) { art.Artist = entry[2]; art.Date = entry[3]; }
+            return art;
         }
 
         // Guards against "Workshop of ...", "After ..." and namesakes that only match loosely.
