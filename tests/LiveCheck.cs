@@ -63,7 +63,7 @@ static class LiveCheck
             var a = get();
             if (a == null) { Console.WriteLine("FAIL " + name + ": no artwork"); return 1; }
             var bytes = Net.Get(a.ImageUrl);
-            Composer.Compose(bytes, a, 1920, 1080, true, name + ".jpg");
+            Composer.Compose(bytes, a, 1920, 1080, true, name.Replace(":", "") + ".jpg");
             Console.WriteLine("OK " + name + ": " + a.Caption() + " (" + bytes.Length + " bytes)");
             return 0;
         }
