@@ -34,7 +34,7 @@ namespace ArtWallpaper
     public static class Net
     {
         public static readonly string[] AllowedHosts = {
-            "collectionapi.metmuseum.org", "images.metmuseum.org",
+            "collectionapi.metmuseum.org", "images.metmuseum.org", "images2.metmuseum.org",
             "openaccess-api.clevelandart.org", "openaccess-cdn.clevelandart.org",
             "en.wikipedia.org", "upload.wikimedia.org" };
         public static Func<string, byte[]> Override; // used by tests only
@@ -54,7 +54,7 @@ namespace ArtWallpaper
                 CheckUrl(u);
                 if (Override != null) return Override(u.AbsoluteUri);
                 var req = (HttpWebRequest)WebRequest.Create(u);
-                req.UserAgent = "ArtWallpaper/1.2 (https://github.com/apoplous/art-wallpaper)";
+                req.UserAgent = "ArtWallpaper/1.3 (https://github.com/apoplous/art-wallpaper)";
                 req.Accept = "application/json,image/*";
                 req.AllowAutoRedirect = false;   // every redirect is checked against the list
                 req.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
