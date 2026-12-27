@@ -2,7 +2,7 @@
 
 A small Windows tray app that changes your desktop wallpaper to a painting at an interval you choose.
 
-- Sources: The Metropolitan Museum of Art, the Cleveland Museum of Art, and famous works via Wikipedia / Wikimedia Commons
+- Sources: The Metropolitan Museum of Art, the Cleveland Museum of Art, the Rijksmuseum, famous works via Wikipedia, and Greek painters via Wikimedia Commons
 - Periods from the Renaissance to early modern and abstract art
 - The whole painting is shown, never cropped
 - Menu in English or Greek (**Language / Γλώσσα**)
