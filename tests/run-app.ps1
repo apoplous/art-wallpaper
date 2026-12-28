@@ -7,7 +7,11 @@ function Check($name, $ok, $more = '') { if ($ok) { "OK app $name $more" } else 
 function Settings { Get-Content "$app\settings.json" -Raw -Encoding UTF8 | ConvertFrom-Json }
 function Put($s) { ($s | ConvertTo-Json -Depth 6) -replace '"/Date\((-?\d+)\)/"', '"\/Date($1)\/"' | Set-Content "$app\settings.json" -Encoding UTF8 }
 function Wait($test) { foreach ($i in 1..60) { try { if (& $test) { return $true } } catch { }; Start-Sleep 2 }; return $false }
-function Install { cmd /c "install.bat < nul" | Out-Host }
+function Bat($file) { # waits for the script only, not for the app it starts
+  $p = Start-Process cmd -ArgumentList "/c $file < nul > dist\check\$file.txt 2>&1" -PassThru -WindowStyle Hidden
+  if (-not $p.WaitForExit(120000)) { "FAIL app $file did not finish"; $script:failed++ }
+  Get-Content "dist\check\$file.txt" }
+function Install { Bat 'install.bat' }
 function Stop-App { Get-Process Kadraki -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2 }
 
 Install
@@ -46,6 +50,6 @@ Check 'settings recovered from the copy' ((Wait { (Settings).Room -eq 'w' }))
 Check 'still running' ([bool](Get-Process Kadraki -ErrorAction SilentlyContinue))
 Stop-App
 "errors.log:"; $log
-cmd /c "uninstall.bat < nul" | Out-Host
+Bat 'uninstall.bat'
 Check 'uninstall.bat removes everything' (-not (Test-Path $app))
 exit $script:failed

@@ -40,6 +40,7 @@ jobs:
           LiveCheck.exe uninstall-test
 
       - name: Run the app itself
+        timeout-minutes: 10
         shell: pwsh
         run: ./tests/run-app.ps1
 
