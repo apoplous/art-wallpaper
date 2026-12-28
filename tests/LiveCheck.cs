@@ -5,7 +5,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Net;
 using System.Threading;
-using ArtWallpaper;
+using Kadraki;
 
 static class LiveCheck
 {
@@ -16,7 +16,7 @@ static class LiveCheck
             Uninstaller.Start(args[1], System.Reflection.Assembly.GetExecutingAssembly().Location);
             return 0;
         }
-        if (args.Length == 1 && args[0] == "uninstall-test") return UninstallTest();
+        if (args.Length == 1 && args[0] == "uninstall-test") return MigrationTest() + UninstallTest();
         ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;
         var s = new Sources();
         int failed = 0;
@@ -36,6 +36,23 @@ static class LiveCheck
             Thread.Sleep(3000);
         }
         return failed;
+    }
+
+    // Settings and cached images must survive the rename from Art Wallpaper.
+    static int MigrationTest()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "kadraki migration " + Guid.NewGuid().ToString("N"));
+        var oldDir = Path.Combine(root, "old");
+        var newDir = Path.Combine(root, "new");
+        Directory.CreateDirectory(Path.Combine(oldDir, "cache"));
+        File.WriteAllText(Path.Combine(oldDir, "settings.json"), "{\"Minutes\":180}");
+        File.WriteAllText(Path.Combine(oldDir, "cache", "a.jpg"), "x");
+        Migration.MoveData(oldDir, newDir);
+        bool ok = !Directory.Exists(oldDir) && File.ReadAllText(Path.Combine(newDir, "settings.json")).Contains("180")
+            && File.Exists(Path.Combine(newDir, "cache", "a.jpg"));
+        Directory.Delete(root, true);
+        Console.WriteLine((ok ? "OK" : "FAIL") + " migration");
+        return ok ? 0 : 1;
     }
 
     // Uninstalls a copy of this program from a folder with awkward characters and checks nothing is left.

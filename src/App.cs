@@ -11,7 +11,11 @@ using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-namespace ArtWallpaper
+[assembly: System.Reflection.AssemblyTitle("Kadraki")]
+[assembly: System.Reflection.AssemblyProduct("Kadraki")]
+[assembly: System.Reflection.AssemblyVersion("1.7.0.0")]
+
+namespace Kadraki
 {
     public class Settings
     {
@@ -34,7 +38,7 @@ namespace ArtWallpaper
         static extern bool SystemParametersInfo(int action, int param, string value, int flags);
 
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-        readonly string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ArtWallpaper");
+        readonly string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Kadraki");
         readonly string cache, settingsFile;
         readonly NotifyIcon tray = new NotifyIcon();
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
@@ -62,6 +66,8 @@ namespace ArtWallpaper
             Directory.CreateDirectory(cache);
             try { if (File.Exists(settingsFile)) cfg = new JavaScriptSerializer().Deserialize<Settings>(File.ReadAllText(settingsFile)) ?? new Settings(); }
             catch (Exception e) { Log(e); }
+            // after an upgrade from Art Wallpaper the current image lives in the new cache
+            if (!string.IsNullOrEmpty(cfg.CurrentFile) && !File.Exists(cfg.CurrentFile)) cfg.CurrentFile = Path.Combine(cache, Path.GetFileName(cfg.CurrentFile));
 
             if (SynchronizationContext.Current == null) SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
             ui = SynchronizationContext.Current;
@@ -107,7 +113,7 @@ namespace ArtWallpaper
         void BuildMenu()
         {
             Lang.Greek = cfg.Language == "el";
-            tray.Text = Lang.T("Art on your desktop", "Έργα τέχνης στην επιφάνεια εργασίας");
+            tray.Text = Lang.T("Kadraki – art on your desktop", "Kadraki – τέχνη στην επιφάνεια εργασίας");
             var m = new ContextMenuStrip();
             if (cfg.Current != null)
             {
@@ -161,7 +167,7 @@ namespace ArtWallpaper
             m.Items.Add(language);
             m.Items.Add(new ToolStripSeparator());
             m.Items.Add(Item(Lang.T("Uninstall…", "Απεγκατάσταση…"), Uninstall));
-            m.Items.Add(Item(Lang.T("Exit", "Έξοδος"), delegate { tray.Visible = false; ExitThread(); }));
+            m.Items.Add(Item(Lang.T("Exit Kadraki", "Έξοδος από το Kadraki"), delegate { tray.Visible = false; ExitThread(); }));
             var old = tray.ContextMenuStrip;
             tray.ContextMenuStrip = m;
             // not disposed here: the click that rebuilt the menu may still be running inside it
@@ -317,9 +323,9 @@ namespace ArtWallpaper
 
         void Uninstall()
         {
-            var text = Lang.T("Remove the program and its settings from this computer?\n\nArtworks you saved to Pictures are kept. The current wallpaper stays until you change it.",
-                              "Να αφαιρεθεί το πρόγραμμα και οι ρυθμίσεις του από τον υπολογιστή;\n\nΤα έργα που αποθήκευσες στις Εικόνες μένουν. Η τωρινή ταπετσαρία μένει μέχρι να την αλλάξεις.");
-            if (MessageBox.Show(text, Lang.T("Uninstall", "Απεγκατάσταση"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+            var text = Lang.T("Remove Kadraki and its settings from this computer?\n\nArtworks you saved to Pictures are kept. The current wallpaper stays until you change it.",
+                              "Να αφαιρεθεί το Kadraki και οι ρυθμίσεις του από τον υπολογιστή;\n\nΤα έργα που αποθήκευσες στις Εικόνες μένουν. Η τωρινή ταπετσαρία μένει μέχρι να την αλλάξεις.");
+            if (MessageBox.Show(text, Lang.T("Uninstall Kadraki", "Απεγκατάσταση Kadraki"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
             timer.Stop();
             try { Uninstaller.Start(dir, Application.ExecutablePath); }
             catch (Exception e) { Log(e); timer.Start(); MessageBox.Show(e.Message, Lang.T("Uninstall failed", "Η απεγκατάσταση απέτυχε")); return; }
@@ -329,12 +335,12 @@ namespace ArtWallpaper
 
         static bool Autostart()
         {
-            using (var k = Registry.CurrentUser.OpenSubKey(RunKey)) return k != null && k.GetValue("ArtWallpaper") != null;
+            using (var k = Registry.CurrentUser.OpenSubKey(RunKey)) return k != null && k.GetValue("Kadraki") != null;
         }
         static void SetAutostart(bool on)
         {
             using (var k = Registry.CurrentUser.CreateSubKey(RunKey))
-                if (on) k.SetValue("ArtWallpaper", "\"" + Application.ExecutablePath + "\""); else k.DeleteValue("ArtWallpaper", false);
+                if (on) k.SetValue("Kadraki", "\"" + Application.ExecutablePath + "\""); else k.DeleteValue("Kadraki", false);
         }
 
         void Save()
@@ -360,14 +366,40 @@ namespace ArtWallpaper
         [DllImport("user32.dll")]
         static extern bool SetProcessDPIAware();
 
+        // Takes over from an installation under the former name: stops it, keeps its settings and autostart choice.
+        static void Upgrade()
+        {
+            try
+            {
+                var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                var oldDir = Path.Combine(local, "ArtWallpaper");
+                using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true))
+                {
+                    bool autostart = k != null && k.GetValue("ArtWallpaper") != null;
+                    if (!autostart && !Directory.Exists(oldDir)) return;
+                    foreach (var p in Process.GetProcesses())
+                        if (p.ProcessName == "ArtWallpaper" || p.ProcessName.StartsWith("ArtWallpaper_v"))
+                            try { p.Kill(); p.WaitForExit(5000); } catch (Exception) { } // already gone
+                    if (autostart)
+                    {
+                        k.SetValue("Kadraki", "\"" + Application.ExecutablePath + "\"");
+                        k.DeleteValue("ArtWallpaper", false);
+                    }
+                }
+                Migration.MoveData(oldDir, Path.Combine(local, "Kadraki"));
+            }
+            catch (Exception) { } // the app still starts, with default settings at worst
+        }
+
         [STAThread]
         static void Main()
         {
             bool first;
-            using (var mutex = new Mutex(true, "ArtWallpaper.SingleInstance", out first))
+            using (var mutex = new Mutex(true, "Kadraki.SingleInstance", out first))
             {
                 if (!first) return;
                 SetProcessDPIAware();   // real screen pixels, not scaled ones
+                Upgrade();
                 ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; // TLS 1.2
                 Application.EnableVisualStyles();
                 Application.Run(new TrayApp());

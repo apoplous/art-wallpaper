@@ -10,7 +10,7 @@ using System.Net;
 using System.Text;
 using System.Web.Script.Serialization;
 
-namespace ArtWallpaper
+namespace Kadraki
 {
     public static class Lang
     {
@@ -55,7 +55,7 @@ namespace ArtWallpaper
                 CheckUrl(u);
                 if (Override != null) return Override(u.AbsoluteUri);
                 var req = (HttpWebRequest)WebRequest.Create(u);
-                req.UserAgent = "ArtWallpaper/1.6 (https://github.com/apoplous/art-wallpaper)";
+                req.UserAgent = "Kadraki/1.7 (https://github.com/apoplous/art-wallpaper)";
                 req.Accept = "application/json,image/*,*/*;q=0.5";
                 req.AllowAutoRedirect = false;   // every redirect is checked against the list
                 req.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
@@ -346,13 +346,34 @@ namespace ArtWallpaper
         }
     }
 
+    // Brings the settings over from the folder used under the app's former name (Art Wallpaper).
+    public static class Migration
+    {
+        public static void MoveData(string oldDir, string newDir)
+        {
+            if (!Directory.Exists(oldDir)) return;
+            var cache = Path.Combine(newDir, "cache");
+            Directory.CreateDirectory(cache);
+            var oldSettings = Path.Combine(oldDir, "settings.json");
+            var newSettings = Path.Combine(newDir, "settings.json");
+            if (!File.Exists(newSettings) && File.Exists(oldSettings))
+            {
+                var oldCache = Path.Combine(oldDir, "cache");
+                if (Directory.Exists(oldCache))
+                    foreach (var f in Directory.GetFiles(oldCache, "*.jpg")) File.Copy(f, Path.Combine(cache, Path.GetFileName(f)), true);
+                File.Copy(oldSettings, newSettings);
+            }
+            Directory.Delete(oldDir, true);
+        }
+    }
+
     // Removes the autostart entry, the data folder and the program file.
     public static class Uninstaller
     {
         public static void Start(string dataDir, string exePath)
         {
             using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run", true))
-                if (k != null) k.DeleteValue("ArtWallpaper", false);
+                if (k != null) k.DeleteValue("Kadraki", false);
             // A running exe cannot delete itself, so a hidden command does it a few seconds after we exit.
             // The paths travel as variables, so characters like & or % in a user name are harmless.
             var p = new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"),

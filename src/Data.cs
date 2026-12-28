@@ -1,6 +1,6 @@
 // Lists of works. Famous paintings come from Wikidata (painter dead for over 70 years),
 // Greek ones are hand-picked public-domain files on Wikimedia Commons.
-namespace ArtWallpaper
+namespace Kadraki
 {
     public static class Works
     {
