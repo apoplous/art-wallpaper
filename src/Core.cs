@@ -55,7 +55,7 @@ namespace Kadraki
                 CheckUrl(u);
                 if (Override != null) return Override(u.AbsoluteUri);
                 var req = (HttpWebRequest)WebRequest.Create(u);
-                req.UserAgent = "Kadraki/1.7 (https://github.com/apoplous/art-wallpaper)";
+                req.UserAgent = "Kadraki/1.8 (https://github.com/apoplous/art-wallpaper)";
                 req.Accept = "application/json,image/*,*/*;q=0.5";
                 req.AllowAutoRedirect = false;   // every redirect is checked against the list
                 req.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
