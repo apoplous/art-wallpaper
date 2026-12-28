@@ -5,6 +5,10 @@
 - Sources: The Metropolitan Museum of Art, the Cleveland Museum of Art, the Rijksmuseum, famous works via Wikipedia, and Greek painters via Wikimedia Commons
 - Periods from the Renaissance to early modern and abstract art
 - The whole painting is shown, never cropped
+- **Rooms**: Sea, Forest and fields, Winter, Quiet and Greek painters, each a selection made work by work
+- **My wall**: keep the paintings you like and show only those
+- **The story**: a few lines about the painting from Wikipedia, in English or Greek
+- Optionally dimmer in the evening; a separate picture for the shape of each screen
 - Menu in English or Greek (**Language / Γλώσσα**)
 
 - Thousands of works; each source is picked in proportion to the size of its collection
@@ -23,6 +27,10 @@ To remove it, right-click the tray icon and choose **Uninstall…**, or run `uni
 - It connects only to the hosts listed in `AllowedHosts` in `src/Core.cs`.
 - Those servers see your IP address and what was requested, as with any visit.
 - Settings, history, cached images and the error log stay in `%LOCALAPPDATA%\Kadraki`.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The paintings are in the public domain; Wikipedia texts are CC BY-SA.
 
 ## Ελληνικά
 

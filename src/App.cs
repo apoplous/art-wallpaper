@@ -13,7 +13,7 @@ using Microsoft.Win32;
 
 [assembly: System.Reflection.AssemblyTitle("Kadraki")]
 [assembly: System.Reflection.AssemblyProduct("Kadraki")]
-[assembly: System.Reflection.AssemblyVersion("1.8.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.9.0.0")]
 
 namespace Kadraki
 {
@@ -28,15 +28,16 @@ namespace Kadraki
         public List<string> Blocked = new List<string>();
         public List<string> Recent = new List<string>();
         public Artwork Current;
-        public string CurrentFile = "";
+        public string Room = "";                                // "" everything, a key from Rooms, or "wall"
+        public List<Artwork> Wall = new List<Artwork>();        // the user's own choice
+        public bool Evening = false;
+        public string CurrentFile = "", CurrentSource = "", Look = "";
+        public List<string> CurrentFiles = new List<string>();
         public DateTime LastChangeUtc = DateTime.MinValue;
     }
 
     public class TrayApp : ApplicationContext
     {
-        [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-        static extern bool SystemParametersInfo(int action, int param, string value, int flags);
-
         const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
         readonly string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Kadraki");
         readonly string cache, settingsFile;
@@ -64,8 +65,10 @@ namespace Kadraki
             cache = Path.Combine(dir, "cache");
             settingsFile = Path.Combine(dir, "settings.json");
             Directory.CreateDirectory(cache);
-            try { if (File.Exists(settingsFile)) cfg = new JavaScriptSerializer().Deserialize<Settings>(File.ReadAllText(settingsFile)) ?? new Settings(); }
-            catch (Exception e) { Log(e); }
+            foreach (var f in new[] { settingsFile, settingsFile + ".bak" }) // the copy serves if the file was cut short
+                try { if (File.Exists(f)) { cfg = new JavaScriptSerializer().Deserialize<Settings>(File.ReadAllText(f)); if (cfg != null) break; } }
+                catch (Exception e) { Log(e); }
+            if (cfg == null) cfg = new Settings();
             // after an upgrade from Art Wallpaper the current image lives in the new cache
             if (!string.IsNullOrEmpty(cfg.CurrentFile) && !File.Exists(cfg.CurrentFile)) cfg.CurrentFile = Path.Combine(cache, Path.GetFileName(cfg.CurrentFile));
 
@@ -84,23 +87,52 @@ namespace Kadraki
 
         static Icon MakeIcon()
         {
-            using (var b = new Bitmap(32, 32))
-            {
-                using (var g = Graphics.FromImage(b))
-                {
-                    g.Clear(Color.FromArgb(178, 134, 53));
-                    g.FillRectangle(Brushes.MidnightBlue, 5, 5, 22, 22);
-                    g.FillEllipse(Brushes.Gold, 17, 8, 7, 7);
-                    g.FillPolygon(Brushes.SeaGreen, new[] { new Point(5, 27), new Point(14, 15), new Point(27, 27) });
-                }
-                return Icon.FromHandle(b.GetHicon());
-            }
+            var own = System.Reflection.Assembly.GetExecutingAssembly().GetManifestResourceStream("kadraki.ico");
+            if (own != null) using (own) return new Icon(own, SystemInformation.SmallIconSize);
+            return SystemIcons.Application;
         }
 
         void Tick()
         {
-            if (cfg.Paused || busy || DateTime.UtcNow < retryAfterUtc) return;
+            if (busy) return;
+            if (cfg.Current != null && Look() != cfg.Look && Redraw()) return;
+            if (cfg.Paused || DateTime.UtcNow < retryAfterUtc) return;
             if ((DateTime.UtcNow - cfg.LastChangeUtc).TotalMinutes >= cfg.Minutes) Next(false);
+        }
+
+        static bool IsEvening() { int h = DateTime.Now.Hour; return h >= 20 || h < 7; }
+
+        // Everything that affects how the current painting is drawn. When it changes, the painting is drawn again.
+        string Look()
+        {
+            var s = (cfg.Caption ? "c" + cfg.Language : "") + (cfg.Evening && IsEvening() ? " dim" : "");
+            foreach (var x in Screen.AllScreens) s += " " + Desktop.Key(x.Bounds.Size);
+            return s;
+        }
+
+        static readonly string[] RoomKeys = { "s", "f", "w", "q", "greek" };
+        static string RoomLabel(string key)
+        {
+            switch (key)
+            {
+                case "s": return Lang.T("Sea", "Θάλασσα");
+                case "f": return Lang.T("Forest and fields", "Δάσος και εξοχή");
+                case "w": return Lang.T("Winter", "Χειμώνας");
+                case "q": return Lang.T("Quiet", "Ησυχία");
+                case "greek": return Lang.T("Greek painters", "Έλληνες ζωγράφοι");
+                case "wall": return Lang.T("My wall", "Ο τοίχος μου");
+            }
+            return Lang.T("Everything", "Όλα");
+        }
+        void Enter(string room) { cfg.Room = room; Changed(); Next(true); }
+
+        int OnWall(string id) { return cfg.Wall.FindIndex(w => w.Id == id); }
+        void ToggleWall()
+        {
+            int i = OnWall(cfg.Current.Id);
+            if (i >= 0) cfg.Wall.RemoveAt(i); else cfg.Wall.Add(cfg.Current);
+            if (cfg.Wall.Count == 0 && cfg.Room == "wall") cfg.Room = "";
+            Changed();
         }
 
         static ToolStripMenuItem Item(string text, Action click)
@@ -118,9 +150,11 @@ namespace Kadraki
             if (cfg.Current != null)
             {
                 var head = Item(Short(cfg.Current.Caption()), null); head.Enabled = false; m.Items.Add(head);
-                m.Items.Add(Item(Lang.T("About this artwork", "Περισσότερα για το έργο"), delegate { if (cfg.Current.PageUrl.StartsWith("https://")) Process.Start(cfg.Current.PageUrl); }));
+                if (!string.IsNullOrEmpty(cfg.Current.StoryEn)) m.Items.Add(Item(Lang.T("The story", "Η ιστορία του"), Tell));
+                var wall = Item(Lang.T("On my wall", "Στον τοίχο μου"), ToggleWall); wall.Checked = OnWall(cfg.Current.Id) >= 0; m.Items.Add(wall);
+                m.Items.Add(Item(Lang.T("Web page of the artwork", "Η σελίδα του έργου"), delegate { if (cfg.Current.PageUrl.StartsWith("https://")) Process.Start(cfg.Current.PageUrl); }));
                 m.Items.Add(Item(Lang.T("Save to my Pictures", "Κράτα το στις Εικόνες μου"), Keep));
-                m.Items.Add(Item(Lang.T("Don't show this again", "Μην το ξαναδείξεις"), delegate { cfg.Blocked.Add(cfg.Current.Id); Next(true); }));
+                m.Items.Add(Item(Lang.T("Don't show this again", "Μην το ξαναδείξεις"), delegate { cfg.Blocked.Add(cfg.Current.Id); int i = OnWall(cfg.Current.Id); if (i >= 0) ToggleWall(); Save(); Next(true); }));
                 m.Items.Add(new ToolStripSeparator());
             }
             m.Items.Add(Item(Lang.T("Next artwork", "Επόμενο έργο"), delegate { Next(true); }));
@@ -138,7 +172,20 @@ namespace Kadraki
             custom.Checked = Array.IndexOf(mins, cfg.Minutes) < 0; every.DropDownItems.Add(custom);
             m.Items.Add(every);
 
+            var rooms = Item(Lang.T("Room", "Αίθουσα") + ": " + RoomLabel(cfg.Room), null);
+            var keys = new List<string> { "" }; keys.AddRange(RoomKeys); keys.Add("wall");
+            foreach (var r in keys)
+            {
+                var room = r;
+                var it = Item(RoomLabel(room) + (room == "wall" ? " (" + cfg.Wall.Count + ")" : ""), delegate { Enter(room); });
+                it.Checked = cfg.Room == room; it.Enabled = room != "wall" || cfg.Wall.Count > 0;
+                rooms.DropDownItems.Add(it);
+                if (room == "") rooms.DropDownItems.Add(new ToolStripSeparator());
+            }
+            m.Items.Add(rooms);
+
             var periods = Item(Lang.T("Periods", "Περίοδοι"), null);
+            periods.Enabled = cfg.Room == "";   // a room is a fixed choice of works
             foreach (var p in Catalog.Periods)
             {
                 var key = p.Key;
@@ -149,13 +196,14 @@ namespace Kadraki
             for (int k = 0; k < SourceKeys.Length; k++)
             {
                 var key = SourceKeys[k];
-                var it = Item(SourceLabel(k), delegate { Toggle(cfg.OffSources, key, SourceKeys.Length); }); it.Checked = !cfg.OffSources.Contains(key); src.DropDownItems.Add(it);
+                var it = Item(SourceLabel(k), delegate { Toggle(cfg.OffSources, key, SourceKeys.Length); }); it.Checked = !cfg.OffSources.Contains(key); it.Enabled = cfg.Room == ""; src.DropDownItems.Add(it);
             }
             src.DropDownItems.Add(new ToolStripSeparator());
             src.DropDownItems.Add(Item(Lang.T("Test connection to sources", "Έλεγχος σύνδεσης με τις πηγές"), TestSources));
             m.Items.Add(src);
 
             var cap = Item(Lang.T("Caption on the image", "Λεζάντα πάνω στην εικόνα"), delegate { cfg.Caption = !cfg.Caption; Changed(); }); cap.Checked = cfg.Caption; m.Items.Add(cap);
+            var eve = Item(Lang.T("Dimmer in the evening (20:00 – 7:00)", "Πιο χαμηλά το βράδυ (20:00 – 7:00)"), delegate { cfg.Evening = !cfg.Evening; Changed(); }); eve.Checked = cfg.Evening; m.Items.Add(eve);
             var start = Item(Lang.T("Start with Windows", "Εκκίνηση μαζί με τα Windows"), delegate { SetAutostart(!Autostart()); BuildMenu(); }); start.Checked = Autostart(); m.Items.Add(start);
             var language = Item("Language / Γλώσσα", null);
             string[] codes = { "en", "el" }, names = { "English", "Ελληνικά" };
@@ -182,7 +230,7 @@ namespace Kadraki
             Changed();
         }
 
-        void Changed() { Save(); BuildMenu(); }
+        void Changed() { Save(); BuildMenu(); Tick(); }
 
         void AskMinutes()
         {
@@ -203,81 +251,185 @@ namespace Kadraki
             tray.ShowBalloonTip(5000, title, text.Length == 0 ? " " : text, ToolTipIcon.Info);
         }
 
+        class Drawing { public string Main, Source, Look; public List<string> Files = new List<string>(); public Dictionary<string, string> BySize = new Dictionary<string, string>(); }
+
+        // What the drawing thread needs to know, read on the interface thread.
+        Func<Artwork, byte[], string, Drawing> Painter()
+        {
+            var primary = Screen.PrimaryScreen.Bounds.Size;
+            var sizes = new List<Size> { primary };
+            foreach (var s in Desktop.Screens()) if (!sizes.Contains(s.Value)) sizes.Add(s.Value);
+            bool caption = cfg.Caption, dim = cfg.Evening && IsEvening();
+            var look = Look();
+            return delegate(Artwork art, byte[] bytes, string source)
+            {
+                var d = new Drawing { Look = look, Source = source };
+                var stamp = DateTime.Now.ToString("yyyyMMdd_HHmmssfff");
+                foreach (var s in sizes)
+                {
+                    var f = Path.Combine(cache, stamp + "_" + Desktop.Key(s) + ".jpg");
+                    Composer.Compose(bytes, art, s.Width, s.Height, caption, f, dim);
+                    d.Files.Add(f); d.BySize[Desktop.Key(s)] = f;
+                    if (d.Main == null) d.Main = f;
+                }
+                if (source == null) { d.Source = Path.Combine(cache, stamp + ".original"); File.WriteAllBytes(d.Source, bytes); }
+                return d;
+            };
+        }
+
+        // The same painting again, after a change of screen, caption, language or hour. False if its original is not kept.
+        bool Redraw()
+        {
+            if (string.IsNullOrEmpty(cfg.CurrentSource) || !File.Exists(cfg.CurrentSource)) return false;
+            busy = true;
+            var art = cfg.Current; var source = cfg.CurrentSource; var paint = Painter(); var look = Look();
+            var t = new Thread(delegate()
+            {
+                Drawing d = null;
+                try { d = paint(art, File.ReadAllBytes(source), source); } catch (Exception e) { Log(e); }
+                ui.Post(delegate
+                {
+                    busy = false;
+                    cfg.Look = look;   // also after a failure, so that it is not tried again and again
+                    if (d != null) try { Hang(d); } catch (Exception e) { Log(e); }
+                    Save(); Trim();
+                }, null);
+            });
+            t.IsBackground = true;
+            t.Start();
+            return true;
+        }
+
         void Next(bool manual)
         {
             if (busy) return;
             busy = true;
-            var screen = Screen.PrimaryScreen.Bounds.Size;
+            int longest = 0;
+            foreach (var s in Screen.AllScreens) longest = Math.Max(longest, Math.Max(s.Bounds.Width, s.Bounds.Height));
+            Sources.Pixels = longest > 1920 ? 3840 : 1920;
+            var paint = Painter();
             var periods = new List<Period>();
             foreach (var p in Catalog.Periods) if (!cfg.OffPeriods.Contains(p.Key)) periods.Add(p);
             var keys = new List<string>();
             foreach (var k in SourceKeys) if (!cfg.OffSources.Contains(k)) keys.Add(k);
             var skip = new HashSet<string>(cfg.Blocked);
             skip.UnionWith(cfg.Recent);
-            bool caption = cfg.Caption;
-            var blocked = new List<string>(cfg.Blocked);
+            var blocked = new HashSet<string>(cfg.Blocked);
+            var recent = new List<string>(cfg.Recent);
             var current = cfg.Current == null ? "" : cfg.Current.Id;
-            var outFile = Path.Combine(cache, DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".jpg");
+            var room = cfg.Room == "wall" && cfg.Wall.Count == 0 ? "" : cfg.Room;
+            var wall = new List<Artwork>(cfg.Wall);
 
             var t = new Thread(delegate()
             {
-                Artwork found = null;
+                Artwork found = null; Drawing drawn = null;
+                var not = new HashSet<string>(blocked); not.Add(current);
+                var ids = room == "" ? null : room == "wall" ? wall.ConvertAll(w => w.Id) : Sources.Room(room);
+                if (ids != null && ids.Count == 1) not.Remove(ids[0]);
                 for (int attempt = 0; attempt < 16 && found == null; attempt++)
                 {
                     // a small collection can run out of unseen works: then allow repeats
                     if (attempt == 8) { skip = new HashSet<string>(blocked); skip.Add(current); }
                     try
                     {
-                        var art = sources.Draw(sources.PickSource(keys), periods[rnd.Next(periods.Count)], skip);
+                        Artwork art;
+                        if (ids == null) art = sources.Draw(sources.PickSource(keys), periods[rnd.Next(periods.Count)], skip);
+                        else
+                        {
+                            var id = sources.PickFresh(ids, recent, not);
+                            if (id == null) break;
+                            not.Add(id);   // if it fails, try another one
+                            art = room == "wall" ? wall.Find(w => w.Id == id) : sources.ById(id);
+                        }
                         if (art == null) continue;
-                        Composer.Compose(Net.Get(art.ImageUrl), art, screen.Width, screen.Height, caption, outFile);
+                        drawn = paint(art, Net.Get(art.ImageUrl), null);
                         found = art;
                     }
                     catch (Exception e) { Log(e); Thread.Sleep(1000); }
                 }
-                ui.Post(delegate { Apply(found, outFile, manual); }, null);
+                ui.Post(delegate { Apply(found, drawn, manual); }, null);
             });
             t.IsBackground = true;
             t.Start();
         }
 
-        void Apply(Artwork art, string file, bool manual)
+        void Hang(Drawing d)
+        {
+            Desktop.Set(d.BySize, d.Main);
+            cfg.CurrentFile = d.Main; cfg.CurrentFiles = d.Files; cfg.CurrentSource = d.Source; cfg.Look = d.Look;
+        }
+
+        void Apply(Artwork art, Drawing d, bool manual)
         {
             busy = false;
             if (art == null)
             {
                 retryAfterUtc = DateTime.UtcNow.AddMinutes(5);
                 if (manual) Say(Lang.T("No new artwork found", "Δεν βρέθηκε νέο έργο"), Lang.T("Check your connection (Sources > Test connection).", "Έλεγξε τη σύνδεση (Πηγές > Έλεγχος σύνδεσης)."));
-                Save(); BuildMenu();
+                Save(); BuildMenu(); Trim();
                 return;
             }
             try
             {
-                SetWallpaper(file);
-                cfg.Current = art; cfg.CurrentFile = file; cfg.LastChangeUtc = DateTime.UtcNow;
-                cfg.Recent.Add(art.Id);
+                Hang(d);
+                cfg.Current = art; cfg.LastChangeUtc = DateTime.UtcNow;
+                cfg.Recent.Remove(art.Id); cfg.Recent.Add(art.Id);
                 while (cfg.Recent.Count > 1000) cfg.Recent.RemoveAt(0);
                 Save(); BuildMenu(); Trim();
             }
-            catch (Exception e) { Log(e); if (manual) Say(Lang.T("Wallpaper not changed", "Δεν άλλαξε η ταπετσαρία"), e.Message); }
-        }
-
-        static void SetWallpaper(string file)
-        {
-            using (var k = Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop", true))
+            catch (Exception e)
             {
-                k.SetValue("WallpaperStyle", "10");
-                k.SetValue("TileWallpaper", "0");
+                Log(e);
+                retryAfterUtc = DateTime.UtcNow.AddHours(1);   // Windows refused; without a pause this would download over and over
+                Trim();
+                if (manual) Say(Lang.T("Wallpaper not changed", "Δεν άλλαξε η ταπετσαρία"), e.Message);
             }
-            if (!SystemParametersInfo(20, 0, file, 3)) throw new System.ComponentModel.Win32Exception();
         }
 
+        // Keeps only what is on the desktop now.
         void Trim()
         {
-            var files = Directory.GetFiles(cache, "*.jpg");
-            Array.Sort(files);
-            for (int i = 0; i < files.Length - 5; i++)
-                if (files[i] != cfg.CurrentFile) try { File.Delete(files[i]); } catch (Exception e) { Log(e); }
+            foreach (var f in Directory.GetFiles(cache))
+                if (f != cfg.CurrentFile && f != cfg.CurrentSource && !cfg.CurrentFiles.Contains(f)) try { File.Delete(f); } catch (Exception e) { Log(e); }
+        }
+
+        void Tell()
+        {
+            var art = cfg.Current;
+            var t = new Thread(delegate()
+            {
+                string[] story = null;
+                try { story = Sources.Story(art); } catch (Exception e) { Log(e); }
+                ui.Post(delegate { ShowStory(art, story); }, null);
+            });
+            t.IsBackground = true;
+            t.Start();
+        }
+
+        Form storyForm;
+        void ShowStory(Artwork art, string[] story)
+        {
+            if (story == null) { Say(Lang.T("No story found", "Δεν βρέθηκε ιστορία"), art.Caption()); return; }
+            if (storyForm != null) storyForm.Close();
+            var paper = Color.FromArgb(239, 234, 225); var ink = Color.FromArgb(29, 26, 23);
+            var f = storyForm = new Form { Text = "Kadraki", BackColor = paper, ForeColor = ink, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, StartPosition = FormStartPosition.CenterScreen, Icon = tray.Icon, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, TopMost = true };
+            var box = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, Padding = new Padding(28, 24, 28, 24) };
+            int width = Math.Min(560, Screen.PrimaryScreen.WorkingArea.Width - 120);
+            var big = new Font("Georgia", 17); var normal = new Font("Segoe UI", 11);
+            Func<string, Font, int, Label> line = (text, font, gap) => new Label { Text = text, Font = font, AutoSize = true, MaximumSize = new Size(width, 0), Margin = new Padding(0, 0, 0, gap), UseMnemonic = false };
+            box.Controls.Add(line(art.ShownTitle(), big, 4));
+            var rest = art.Caption(); int dash = rest.IndexOf(" — ", StringComparison.Ordinal);
+            if (dash > 0) box.Controls.Add(line(rest.Substring(dash + 3), normal, 16));
+            box.Controls.Add(line(story[0], normal, 16));
+            var link = new LinkLabel { Text = Lang.T("Read more on Wikipedia", "Περισσότερα στη Βικιπαίδεια") + " (CC BY-SA)", Font = normal, AutoSize = true, LinkColor = ink, Margin = new Padding(0) };
+            link.LinkClicked += delegate { Process.Start(story[1]); };
+            box.Controls.Add(link);
+            f.Controls.Add(box);
+            f.KeyPreview = true;
+            f.KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape) f.Close(); };
+            f.FormClosed += delegate { big.Dispose(); normal.Dispose(); if (storyForm == f) storyForm = null; f.Dispose(); };
+            f.Show();
+            f.Activate();
         }
 
         void Keep()
@@ -289,7 +441,12 @@ namespace Kadraki
                 var name = cfg.Current.Caption();
                 foreach (var c in Path.GetInvalidFileNameChars()) name = name.Replace(c, ' ');
                 if (name.Length > 120) name = name.Substring(0, 120);
-                File.Copy(cfg.CurrentFile, Path.Combine(folder, name.Trim() + ".jpg"), true);
+                // the painting itself, without the background and the caption
+                bool original = !string.IsNullOrEmpty(cfg.CurrentSource) && File.Exists(cfg.CurrentSource);
+                var from = original ? cfg.CurrentSource : cfg.CurrentFile;
+                string kind = ".jpg";
+                using (var s = File.OpenRead(from)) if (s.ReadByte() == 0x89) kind = ".png";
+                File.Copy(from, Path.Combine(folder, name.Trim().TrimEnd('.') + kind), true);
                 Say(Lang.T("Saved", "Αποθηκεύτηκε"), folder);
             }
             catch (Exception e) { Log(e); Say(Lang.T("Not saved", "Δεν αποθηκεύτηκε"), e.Message); }
@@ -345,7 +502,14 @@ namespace Kadraki
 
         void Save()
         {
-            try { File.WriteAllText(settingsFile, new JavaScriptSerializer().Serialize(cfg)); } catch (Exception e) { Log(e); }
+            try
+            {
+                // written aside first, so that a power cut cannot leave half a file
+                File.WriteAllText(settingsFile + ".new", new JavaScriptSerializer().Serialize(cfg));
+                if (File.Exists(settingsFile)) File.Replace(settingsFile + ".new", settingsFile, settingsFile + ".bak");
+                else File.Move(settingsFile + ".new", settingsFile);
+            }
+            catch (Exception e) { Log(e); }
         }
 
         // Local error log only; it is never sent anywhere.
@@ -357,7 +521,7 @@ namespace Kadraki
                 if (File.Exists(f) && new FileInfo(f).Length > 200000) File.Delete(f);
                 File.AppendAllText(f, DateTime.Now.ToString("s") + "  " + e.Message + Environment.NewLine);
             }
-            catch (IOException) { }
+            catch (Exception) { } // a log that cannot be written must not stop the app
         }
     }
 

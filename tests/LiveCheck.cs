@@ -16,7 +16,7 @@ static class LiveCheck
             Uninstaller.Start(args[1], System.Reflection.Assembly.GetExecutingAssembly().Location);
             return 0;
         }
-        if (args.Length == 1 && args[0] == "uninstall-test") return MigrationTest() + UninstallTest();
+        if (args.Length == 1 && args[0] == "uninstall-test") return NamesTest() + MigrationTest() + UninstallTest();
         ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;
         var s = new Sources();
         int failed = 0;
@@ -25,6 +25,13 @@ static class LiveCheck
         failed += Check("Wikipedia", () => s.Wiki("The Starry Night", new HashSet<string>()));
         failed += Check("Rijksmuseum", () => s.Rijks("Johannes Vermeer", new HashSet<string>()));
         failed += Check("Greek", () => s.GreekWork(Works.Greek[0], new HashSet<string>()));
+        foreach (var room in new[] { "s", "f", "w", "q", "greek" })
+        {
+            var ids = Sources.Room(room);
+            failed += Check("Room " + room + " (" + ids.Count + ")", () => s.ById(s.PickFresh(ids, new List<string>(), new List<string>())));
+            Thread.Sleep(2000);
+        }
+        failed += Stories(s);
         foreach (var period in Catalog.Periods)
         {
             var copy = period;
@@ -35,6 +42,39 @@ static class LiveCheck
             });
             Thread.Sleep(3000);
         }
+        return failed;
+    }
+
+    static int NamesTest()
+    {
+        bool ok = !Sources.ArtistMatches("Raphaelle Peale", "Raphael") && !Sources.ArtistMatches("Attributed to Titian", "Titian")
+            && !Sources.ArtistMatches("Charles Yardley Turner", "Joseph Mallord William Turner")
+            && Sources.ArtistMatches("Raphael (Raffaello Sanzio or Santi)", "Raphael") && Sources.ArtistMatches("Rembrandt van Rijn (Dutch, 1606–1669)", "Rembrandt")
+            && Sources.ArtistMatches("Pieter Bruegel the Elder", "Bruegel") && Sources.ArtistMatches("Jean François Millet", "Jean-François Millet")
+            && Sources.ArtistMatches("Goya (Francisco de Goya y Lucientes)", "Goya") && Sources.ArtistMatches("Georges de La Tour", "La Tour");
+        foreach (var e in Works.Famous) if (e.Split('|').Length != 5 || e.Split('|')[2].Length == 0) { Console.WriteLine("no painter: " + e); ok = false; }
+        Console.WriteLine((ok ? "OK" : "FAIL") + " names");
+        return ok ? 0 : 1;
+    }
+
+    // Every Greek painter should have a story in at least one language.
+    static int Stories(Sources s)
+    {
+        int failed = 0;
+        var seen = new HashSet<string>();
+        var list = new List<Artwork> { new Artwork { Title = "Girl with a Pearl Earring", StoryEn = "Girl with a Pearl Earring", StoryEl = "Το κορίτσι με το μαργαριταρένιο σκουλαρίκι" } };
+        foreach (var e in Works.Greek) { var f = e.Split('|'); if (seen.Add(f[1])) list.Add(new Artwork { Title = f[1], StoryEn = f[1], StoryEl = f[2] }); }
+        foreach (var a in list)
+            foreach (var greek in new[] { false, true })
+            {
+                Lang.Greek = greek;
+                string[] r = null; string error = "";
+                try { r = Sources.Story(a); } catch (Exception x) { error = x.Message; }
+                Console.WriteLine((r == null ? "FAIL" : "OK") + " Story " + (greek ? "el " : "en ") + a.Title + ": " + (r == null ? error : r[1] + " " + r[0].Substring(0, Math.Min(60, r[0].Length))));
+                if (r == null) failed++;
+                Thread.Sleep(500);
+            }
+        Lang.Greek = false;
         return failed;
     }
 

@@ -6,7 +6,9 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.IO;
+using System.Globalization;
 using System.Net;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Web.Script.Serialization;
 
@@ -21,10 +23,14 @@ namespace Kadraki
     public class Artwork
     {
         public string Id = "", Title = "", Artist = "", Date = "", Source = "", PageUrl = "", ImageUrl = "";
+        public string TitleEl = "", ArtistEl = "";               // when a Greek source gives them
+        public string StoryEn = "", StoryEl = "";                // Wikipedia articles, for the story
+        public string ShownTitle() { return Lang.T(Title, string.IsNullOrEmpty(TitleEl) ? Title : TitleEl); }
         public string Caption()
         {
-            var s = Title;
-            if (Artist.Length > 0) s += " — " + Artist;
+            var s = ShownTitle();
+            var by = Lang.T(Artist, string.IsNullOrEmpty(ArtistEl) ? Artist : ArtistEl);
+            if (by.Length > 0) s += " — " + by;
             if (Date.Length > 0) s += ", " + Date;
             return s;
         }
@@ -36,7 +42,7 @@ namespace Kadraki
         public static readonly string[] AllowedHosts = {
             "collectionapi.metmuseum.org", "images.metmuseum.org", "images2.metmuseum.org",
             "openaccess-api.clevelandart.org", "openaccess-cdn.clevelandart.org",
-            "en.wikipedia.org", "commons.wikimedia.org", "upload.wikimedia.org", "thumb.wikimedia.org",
+            "en.wikipedia.org", "el.wikipedia.org", "commons.wikimedia.org", "upload.wikimedia.org", "thumb.wikimedia.org",
             "data.rijksmuseum.nl", "id.rijksmuseum.nl", "iiif.micr.io" };
         public static Func<string, byte[]> Override; // used by tests only
         const int MaxBytes = 80 * 1024 * 1024;
@@ -55,7 +61,7 @@ namespace Kadraki
                 CheckUrl(u);
                 if (Override != null) return Override(u.AbsoluteUri);
                 var req = (HttpWebRequest)WebRequest.Create(u);
-                req.UserAgent = "Kadraki/1.8 (https://github.com/apoplous/art-wallpaper)";
+                req.UserAgent = "Kadraki/1.9 (https://github.com/apoplous/art-wallpaper)";
                 req.Accept = "application/json,image/*,*/*;q=0.5";
                 req.AllowAutoRedirect = false;   // every redirect is checked against the list
                 req.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
@@ -115,7 +121,7 @@ namespace Kadraki
         public string Key, LabelEn, LabelEl;
         public string Label { get { return Lang.T(LabelEn, LabelEl); } }
         public string[] Artists;     // searched in the Met and Cleveland
-            }
+    }
 
     public static class Catalog
     {
@@ -135,15 +141,15 @@ namespace Kadraki
 
         public static readonly Period[] Periods = {
             P("renaissance", "Renaissance", "Αναγέννηση",
-              "Botticelli|Raphael|Titian|Bellini|Bruegel|Dürer|Cranach|Holbein|Veronese|Tintoretto|El Greco|Memling|Giorgione|Bronzino|Carpaccio|Mantegna|Leonardo|Perugino|Ghirlandaio|Filippo Lippi|Fra Angelico|Correggio|Lorenzo Lotto|Parmigianino|Andrea del Sarto|Gerard David|Rogier van der Weyden|Jan van Eyck|Patinir"),
+              "Botticelli|Raphael|Titian|Giovanni Bellini|Bruegel|Dürer|Cranach|Holbein|Veronese|Tintoretto|El Greco|Memling|Giorgione|Bronzino|Carpaccio|Mantegna|Leonardo da Vinci|Perugino|Ghirlandaio|Filippo Lippi|Fra Angelico|Correggio|Lorenzo Lotto|Parmigianino|Andrea del Sarto|Gerard David|Rogier van der Weyden|Jan van Eyck|Patinir"),
             P("baroque", "Baroque and 18th century", "Μπαρόκ και 18ος αιώνας",
               "Rembrandt|Vermeer|Caravaggio|Rubens|Velázquez|Poussin|Claude Lorrain|Ruisdael|Frans Hals|La Tour|Canaletto|Guardi|Watteau|Chardin|Fragonard|Tiepolo|Murillo|Zurbarán|Ribera|Van Dyck|Artemisia Gentileschi|Guido Reni|Cuyp|Hobbema|Jan Steen|Pieter de Hooch|Boucher|Vigée Le Brun|Gainsborough|Reynolds|Hogarth|Longhi"),
             P("c19", "19th century: Romanticism and Realism", "19ος αιώνας: ρομαντισμός και ρεαλισμός",
-              "Turner|Constable|Friedrich|Delacroix|Goya|Corot|Courbet|Millet|Winslow Homer|Frederic Edwin Church|Thomas Cole|Aivazovsky|Ingres|Daubigny|Whistler|Sargent|Théodore Rousseau|Manet|Bierstadt|Asher B. Durand|John Frederick Kensett|Fantin-Latour|Bouguereau|Gérôme|Rosa Bonheur|Jongkind|Eakins|John Martin"),
+              "Joseph Mallord William Turner|John Constable|Caspar David Friedrich|Delacroix|Goya|Corot|Courbet|Jean-François Millet|Winslow Homer|Frederic Edwin Church|Thomas Cole|Aivazovsky|Ingres|Daubigny|Whistler|Sargent|Théodore Rousseau|Manet|Bierstadt|Asher B. Durand|John Frederick Kensett|Fantin-Latour|Bouguereau|Gérôme|Rosa Bonheur|Jongkind|Eakins|John Martin"),
             P("impressionism", "Impressionism and Post-Impressionism", "Ιμπρεσιονισμός και μετα-ιμπρεσιονισμός",
               "Monet|Renoir|Degas|Pissarro|Sisley|Berthe Morisot|Mary Cassatt|Caillebotte|Cézanne|Van Gogh|Gauguin|Seurat|Signac|Toulouse-Lautrec|Boudin|Sorolla|Guillaumin|Childe Hassam|Theodore Robinson|John Henry Twachtman|William Merritt Chase|Henri Edmond Cross|Émile Bernard"),
             P("modern", "Modern and abstract (to about 1930)", "Μοντέρνα και αφηρημένη (έως περίπου 1930)",
-              "Klimt|Munch|Redon|Henri Rousseau|Vallotton|Hammershøi|Kandinsky|Paul Klee|Franz Marc|August Macke|Modigliani|Juan Gris|Vuillard|Bonnard|Odilon Redon|Marsden Hartley|Arthur Dove|Matisse|Derain|Vlaminck|Robert Delaunay|Kirchner|Jawlensky|Lyonel Feininger|Charles Demuth"),
+              "Klimt|Munch|Henri Rousseau|Vallotton|Hammershøi|Kandinsky|Paul Klee|Franz Marc|August Macke|Modigliani|Juan Gris|Vuillard|Bonnard|Odilon Redon|Marsden Hartley|Arthur Dove|Matisse|Derain|Vlaminck|Robert Delaunay|Kirchner|Jawlensky|Lyonel Feininger|Charles Demuth"),
         };
     }
 
@@ -151,7 +157,51 @@ namespace Kadraki
     {
         readonly Random rnd = new Random();
 
-        T Pick<T>(IList<T> list) { return list[rnd.Next(list.Count)]; }
+        public static int Pixels = 3840;   // longest side to ask for; the app lowers it for smaller screens
+
+        // The connection test may draw while the wallpaper thread does, and Random is not made for that.
+        T Pick<T>(IList<T> list) { lock (rnd) return list[rnd.Next(list.Count)]; }
+
+        // Rooms: works chosen one by one. The last field of a line in Data.cs says where it hangs.
+        public static List<string> Room(string key)
+        {
+            var ids = new List<string>();
+            foreach (var e in Works.Famous) { var f = e.Split('|'); if (key != "greek" && f[4].Contains(key)) ids.Add("wiki:" + f[1]); }
+            foreach (var e in Works.Greek) { var f = e.Split('|'); if (key == "greek" || f[5].Contains(key)) ids.Add("greek:" + f[0]); }
+            return ids;
+        }
+
+        // Something not shown yet or, when all have been, one of those shown longest ago.
+        public string PickFresh(List<string> ids, List<string> recent, ICollection<string> skip)
+        {
+            var left = ids.FindAll(i => !skip.Contains(i));
+            if (left.Count == 0) return null;
+            var fresh = left.FindAll(i => !recent.Contains(i));
+            if (fresh.Count > 0) return Pick(fresh);
+            left.Sort((a, b) => recent.LastIndexOf(a).CompareTo(recent.LastIndexOf(b)));
+            return Pick(left.GetRange(0, (left.Count + 1) / 2));
+        }
+
+        static readonly HashSet<string> nothing = new HashSet<string>();
+        public Artwork ById(string id)
+        {
+            var name = id.Substring(id.IndexOf(':') + 1);
+            if (id.StartsWith("greek:"))
+            {
+                foreach (var e in Works.Greek) if (e.StartsWith(name + "|")) return GreekWork(e, nothing);
+                return null;
+            }
+            foreach (var e in Works.Famous) if (e.IndexOf("|" + name + "|", StringComparison.Ordinal) == 1) return FamousWork(e, nothing);
+            return null;
+        }
+
+        Artwork FamousWork(string line, HashSet<string> skip)
+        {
+            var f = line.Split('|');
+            var art = Wiki(f[1], skip);
+            if (art != null) { art.Artist = f[2]; art.Date = f[3]; }
+            return art;
+        }
 
         static List<string>[] byPeriod;
         static List<string> Famous(int period)
@@ -181,7 +231,7 @@ namespace Kadraki
         {
             int total = 0;
             foreach (var s in enabled) total += Weight(s);
-            int n = rnd.Next(total);
+            int n; lock (rnd) n = rnd.Next(total);
             foreach (var s in enabled) { n -= Weight(s); if (n < 0) return s; }
             return enabled[enabled.Count - 1];
         }
@@ -202,19 +252,27 @@ namespace Kadraki
                 foreach (var e in Works.Greek) if (!skip.Contains("greek:" + e.Split('|')[0])) left.Add(e);
                 return left.Count == 0 ? null : GreekWork(Pick(left), skip);
             }
-            var entry = Pick(Famous(Array.IndexOf(Catalog.Periods, p))).Split('|');
-            var art = Wiki(entry[1], skip);
-            if (art != null) { art.Artist = entry[2]; art.Date = entry[3]; }
-            return art;
+            return FamousWork(Pick(Famous(Array.IndexOf(Catalog.Periods, p))), skip);
         }
 
-        // Guards against "Workshop of ...", "After ..." and namesakes that only match loosely.
+        static string Simple(string s)
+        {
+            var b = new StringBuilder();
+            foreach (var ch in s.Normalize(NormalizationForm.FormD))
+                if (CharUnicodeInfo.GetUnicodeCategory(ch) != UnicodeCategory.NonSpacingMark) b.Append(ch == '-' ? ' ' : char.ToLowerInvariant(ch));
+            return b.ToString().Trim();
+        }
+
+        // Guards against "Workshop of ...", "After ..." and namesakes: the wanted name must end the credited one,
+        // so "Raphael" no longer accepts "Raphaelle Peale", nor "Friedrich" a "Friedrich Nerly".
         public static bool ArtistMatches(string credited, string wanted)
         {
-            var c = credited.ToLowerInvariant();
-            foreach (var bad in new[] { "after ", "workshop", "follower", "imitator", "copy", "style of", "school of", "circle of", "manner of" })
+            var c = Simple(credited); var w = Simple(wanted);
+            foreach (var bad in new[] { "after ", "attributed", "workshop", "follower", "imitator", "copy", "style of", "school of", "circle of", "manner of" })
                 if (c.Contains(bad)) return false;
-            return c.Contains(wanted.ToLowerInvariant());
+            foreach (var stop in new[] { " (", "," }) { int i = c.IndexOf(stop, StringComparison.Ordinal); if (i > 0) c = c.Substring(0, i); }
+            foreach (var tail in new[] { " the elder", " the younger", " van rijn", " y lucientes" }) if (c.EndsWith(tail)) c = c.Substring(0, c.Length - tail.Length);
+            return c == w || c.EndsWith(" " + w);
         }
 
         public Artwork Met(string artist, HashSet<string> skip)
@@ -302,8 +360,8 @@ namespace Kadraki
             var img = link(Edm, "isShownBy");
             var rights = link(Edm, "rights");
             if (img.Length == 0 || !(rights.Contains("publicdomain"))) return null;
-            // ask the image server for at most 3840 pixels a side; the originals can be enormous
-            img = img.Replace("/full/max/", "/full/!3840,3840/");
+            // ask the image server for at most that many pixels a side; the originals can be enormous
+            img = img.Replace("/full/max/", "/full/!" + Pixels + "," + Pixels + "/");
             return new Artwork { Title = text(Dc, "title"), Date = text(Terms, "created"), Source = "Rijksmuseum",
                 PageUrl = link(Edm, "isShownAt"), ImageUrl = img };
         }
@@ -313,7 +371,7 @@ namespace Kadraki
             var f = entry.Split('|');
             var id = "greek:" + f[0];
             if (skip.Contains(id)) return null;
-            var r = Net.Json("https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url%7Cextmetadata&iiurlwidth=3840&iiextmetadatafilter=LicenseShortName&titles=" + Uri.EscapeDataString("File:" + f[0]));
+            var r = Net.Json("https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url%7Cextmetadata&iiurlwidth=" + Pixels + "&iiextmetadatafilter=LicenseShortName&titles=" + Uri.EscapeDataString("File:" + f[0]));
             var pages = Net.O(Net.O(r, "query"), "pages") as IDictionary<string, object>;
             if (pages == null) return null;
             foreach (var page in pages.Values)
@@ -321,17 +379,51 @@ namespace Kadraki
                 var info = Net.L(Net.O(page, "imageinfo"));
                 if (info.Count == 0) continue;
                 if (Net.S(Net.O(Net.O(info[0], "extmetadata"), "LicenseShortName"), "value") != "Public domain") continue;
-                return new Artwork { Id = id, Artist = Lang.T(f[1], f[2]), Title = Lang.T(f[3], f[4]), Source = "Wikimedia Commons",
+                return new Artwork { Id = id, Artist = f[1], ArtistEl = f[2], Title = f[3], TitleEl = f[4], StoryEn = f[1], StoryEl = f[2], Source = "Wikimedia Commons",
                     PageUrl = Net.S(info[0], "descriptionurl"), ImageUrl = Net.S(info[0], "thumburl") };
             }
             return null;
+        }
+
+        // "The Milkmaid (Vermeer)" -> "The Milkmaid"
+        static string Plain(string s) { return System.Text.RegularExpressions.Regex.Replace(s, @" \([^)]*\)$", ""); }
+
+        // First lines of the Wikipedia article: Greek when the menu is Greek and the article exists. Null if there is none.
+        public static string[] Story(Artwork a)
+        {
+            var tries = new List<string[]> { new[] { "en", a.StoryEn }, new[] { "el", a.StoryEl } };
+            if (Lang.Greek) tries.Reverse();
+            foreach (var t in tries)
+            {
+                if (string.IsNullOrEmpty(t[1])) continue;
+                var r = Net.Json("https://" + t[0] + ".wikipedia.org/w/api.php?action=query&format=json&redirects=1&prop=extracts&exintro=1&explaintext=1&titles=" + Uri.EscapeDataString(t[1]));
+                var pages = Net.O(Net.O(r, "query"), "pages") as IDictionary<string, object>;
+                if (pages == null) continue;
+                foreach (var p in pages.Values)
+                {
+                    var text = Net.S(p, "extract").Trim();
+                    if (text.Length > 0) return new[] { Shorten(text), "https://" + t[0] + ".wikipedia.org/?curid=" + Net.S(p, "pageid") };
+                }
+            }
+            return null;
+        }
+
+        public static string Shorten(string s)
+        {
+            s = System.Text.RegularExpressions.Regex.Replace(s, @"\s*\n+\s*", " ");
+            s = System.Text.RegularExpressions.Regex.Replace(s, @"\(\s*[;,]?\s*\)", "").Replace("  ", " ");
+            if (s.Length <= 700) return s;
+            s = s.Substring(0, 700);
+            int cut = -1;
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(s, @"[\p{Ll}\d)»”""]{3}[.;!](?=\s+[\p{Lu}""«“])")) cut = m.Index + m.Length;
+            return cut > 150 ? s.Substring(0, cut) : s.Substring(0, s.LastIndexOf(' ')) + "…";
         }
 
         public Artwork Wiki(string article, HashSet<string> skip)
         {
             var id = "wiki:" + article;
             if (skip.Contains(id)) return null;
-            var r = Net.Json("https://en.wikipedia.org/w/api.php?action=query&format=json&redirects=1&prop=pageimages&piprop=thumbnail&pithumbsize=3840&pilicense=free&titles=" + Uri.EscapeDataString(article));
+            var r = Net.Json("https://en.wikipedia.org/w/api.php?action=query&format=json&redirects=1&prop=pageimages%7Clanglinks&lllang=el&piprop=thumbnail&pithumbsize=" + Pixels + "&pilicense=free&titles=" + Uri.EscapeDataString(article));
             var pages = Net.O(Net.O(r, "query"), "pages") as IDictionary<string, object>;
             if (pages == null) return null;
             foreach (var page in pages.Values)
@@ -339,7 +431,9 @@ namespace Kadraki
                 var img = Net.S(Net.O(page, "thumbnail"), "source");
                 if (img.Length == 0) continue;
                 var title = Net.S(page, "title");
-                return new Artwork { Id = id, Title = title, Source = "Wikipedia / Wikimedia Commons",
+                var links = Net.L(Net.O(page, "langlinks"));
+                var greek = links.Count > 0 ? Net.S(links[0], "*") : "";
+                return new Artwork { Id = id, Title = Plain(title), TitleEl = Plain(greek), StoryEn = title, StoryEl = greek, Source = "Wikipedia / Wikimedia Commons",
                     PageUrl = "https://en.wikipedia.org/wiki/" + Uri.EscapeDataString(title.Replace(' ', '_')), ImageUrl = img };
             }
             return null;
@@ -387,10 +481,71 @@ namespace Kadraki
         }
     }
 
+    // Sets the wallpaper, on Windows 8 and later with a separate picture for the shape of each screen.
+    public static class Desktop
+    {
+        [StructLayout(LayoutKind.Sequential)] public struct Rect { public int Left, Top, Right, Bottom; }
+
+        [ComImport, Guid("B92B56A9-8B55-4E14-9A89-0199BBB6F93B"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        interface IDesktopWallpaper
+        {
+            void SetWallpaper([MarshalAs(UnmanagedType.LPWStr)] string monitor, [MarshalAs(UnmanagedType.LPWStr)] string file);
+            [return: MarshalAs(UnmanagedType.LPWStr)] string GetWallpaper([MarshalAs(UnmanagedType.LPWStr)] string monitor);
+            [return: MarshalAs(UnmanagedType.LPWStr)] string GetMonitorDevicePathAt(uint index);
+            uint GetMonitorDevicePathCount();
+            Rect GetMonitorRECT([MarshalAs(UnmanagedType.LPWStr)] string monitor);
+        }
+        [ComImport, Guid("C2CF3110-460E-4fc1-B9D0-8A1C0C9CC4BD")] class DesktopWallpaper { }
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        static extern bool SystemParametersInfo(int action, int param, string value, int flags);
+
+        // Screen path and size. Empty when Windows does not offer the interface.
+        public static List<KeyValuePair<string, Size>> Screens()
+        {
+            var list = new List<KeyValuePair<string, Size>>();
+            try
+            {
+                var d = (IDesktopWallpaper)new DesktopWallpaper();
+                uint n = d.GetMonitorDevicePathCount();
+                for (uint i = 0; i < n; i++)
+                    try
+                    {
+                        var path = d.GetMonitorDevicePathAt(i);
+                        var r = d.GetMonitorRECT(path);
+                        if (r.Right > r.Left && r.Bottom > r.Top) list.Add(new KeyValuePair<string, Size>(path, new Size(r.Right - r.Left, r.Bottom - r.Top)));
+                    }
+                    catch (COMException) { } // a screen that is remembered but not connected
+            }
+            catch (Exception) { list.Clear(); }
+            return list;
+        }
+
+        // files: size as "1920x1080" -> picture; main: the picture for the primary screen
+        public static void Set(Dictionary<string, string> files, string main)
+        {
+            using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Control Panel\Desktop", true))
+            {
+                k.SetValue("WallpaperStyle", "10");
+                k.SetValue("TileWallpaper", "0");
+            }
+            if (!SystemParametersInfo(20, 0, main, 3)) throw new System.ComponentModel.Win32Exception();
+            if (files.Count < 2) return;
+            var d = (IDesktopWallpaper)new DesktopWallpaper();
+            foreach (var s in Screens())
+            {
+                string f;
+                if (files.TryGetValue(Key(s.Value), out f)) d.SetWallpaper(s.Key, f);
+            }
+        }
+
+        public static string Key(Size s) { return s.Width + "x" + s.Height; }
+    }
+
     public static class Composer
     {
         // Whole painting, never cropped, on a dark background taken from its own colours.
-        public static void Compose(byte[] data, Artwork art, int w, int h, bool caption, string outPath)
+        public static void Compose(byte[] data, Artwork art, int w, int h, bool caption, string outPath, bool dim = false)
         {
             using (var ms = new MemoryStream(data))
             using (var src = Image.FromStream(ms))
@@ -424,6 +579,7 @@ namespace Kadraki
                                 g.DrawString(art.Caption(), f, br, new RectangleF(side, h - bottom + h / 100f, w - 2 * side, h / 40f + 8), sf);
                         }
                     }
+                    if (dim) using (var g = Graphics.FromImage(canvas)) using (var shade = new SolidBrush(Color.FromArgb(95, 0, 0, 0))) g.FillRectangle(shade, 0, 0, w, h);
                     ImageCodecInfo jpg = null;
                     foreach (var c in ImageCodecInfo.GetImageEncoders()) if (c.MimeType == "image/jpeg") jpg = c;
                     using (var ep = new EncoderParameters(1))
