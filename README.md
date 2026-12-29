@@ -6,6 +6,7 @@
 - Periods from the Renaissance to early modern and abstract art
 - The whole painting is shown, never cropped
 - **Rooms**: Sea, Forest and fields, Winter, Quiet and Greek painters, each a selection made work by work
+- **Only works suitable for everyone**: for an office or a shared computer; leaves out nudity and violence
 - **My wall**: keep the paintings you like and show only those
 - **The story**: a few lines about the painting from Wikipedia, in English or Greek
 - Optionally dimmer in the evening; a separate picture for the shape of each screen

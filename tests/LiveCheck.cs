@@ -53,6 +53,12 @@ static class LiveCheck
             && Sources.ArtistMatches("Pieter Bruegel the Elder", "Bruegel") && Sources.ArtistMatches("Jean François Millet", "Jean-François Millet")
             && Sources.ArtistMatches("Goya (Francisco de Goya y Lucientes)", "Goya") && Sources.ArtistMatches("Georges de La Tour", "La Tour");
         foreach (var e in Works.Famous) if (e.Split('|').Length != 5 || e.Split('|')[2].Length == 0) { Console.WriteLine("no painter: " + e); ok = false; }
+        // nothing marked "x", and nothing outside the chosen works, may pass as suitable for everyone
+        var every = new HashSet<string>(Sources.Room("", true));
+        foreach (var e in Works.Famous) { var f = e.Split('|'); if (every.Contains("wiki:" + f[1]) != (f[4].Length > 0)) { Console.WriteLine("everyone: " + e); ok = false; } }
+        foreach (var e in Works.Greek) { var f = e.Split('|'); if (every.Contains("greek:" + f[0]) == f[5].Contains("x")) { Console.WriteLine("everyone: " + e); ok = false; } }
+        foreach (var r in new[] { "s", "f", "w", "q", "greek" }) foreach (var id in Sources.Room(r, true)) if (!every.Contains(id)) { Console.WriteLine("room " + r + ": " + id); ok = false; }
+        Console.WriteLine("for everyone: " + every.Count);
         Console.WriteLine((ok ? "OK" : "FAIL") + " names");
         return ok ? 0 : 1;
     }

@@ -61,7 +61,7 @@ namespace Kadraki
                 CheckUrl(u);
                 if (Override != null) return Override(u.AbsoluteUri);
                 var req = (HttpWebRequest)WebRequest.Create(u);
-                req.UserAgent = "Kadraki/1.9 (https://github.com/apoplous/art-wallpaper)";
+                req.UserAgent = "Kadraki/1.10 (https://github.com/apoplous/art-wallpaper)";
                 req.Accept = "application/json,image/*,*/*;q=0.5";
                 req.AllowAutoRedirect = false;   // every redirect is checked against the list
                 req.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
@@ -163,11 +163,12 @@ namespace Kadraki
         T Pick<T>(IList<T> list) { lock (rnd) return list[rnd.Next(list.Count)]; }
 
         // Rooms: works chosen one by one. The last field of a line in Data.cs says where it hangs.
-        public static List<string> Room(string key)
+        // Key "" with forEveryone gives every work that was chosen by hand and suits any company; "x" marks those that do not.
+        public static List<string> Room(string key, bool forEveryone = false)
         {
             var ids = new List<string>();
-            foreach (var e in Works.Famous) { var f = e.Split('|'); if (key != "greek" && f[4].Contains(key)) ids.Add("wiki:" + f[1]); }
-            foreach (var e in Works.Greek) { var f = e.Split('|'); if (key == "greek" || f[5].Contains(key)) ids.Add("greek:" + f[0]); }
+            foreach (var e in Works.Famous) { var f = e.Split('|'); if (key != "greek" && f[4].Contains(key) && f[4].Length > 0) ids.Add("wiki:" + f[1]); }
+            foreach (var e in Works.Greek) { var f = e.Split('|'); if ((key == "greek" || f[5].Contains(key)) && !(forEveryone && f[5].Contains("x"))) ids.Add("greek:" + f[0]); }
             return ids;
         }
 

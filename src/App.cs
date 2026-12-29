@@ -13,7 +13,7 @@ using Microsoft.Win32;
 
 [assembly: System.Reflection.AssemblyTitle("Kadraki")]
 [assembly: System.Reflection.AssemblyProduct("Kadraki")]
-[assembly: System.Reflection.AssemblyVersion("1.9.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.10.0.0")]
 
 namespace Kadraki
 {
@@ -31,6 +31,7 @@ namespace Kadraki
         public string Room = "";                                // "" everything, a key from Rooms, or "wall"
         public List<Artwork> Wall = new List<Artwork>();        // the user's own choice
         public bool Evening = false;
+        public bool ForEveryone = false;                        // only works that suit any company
         public string CurrentFile = "", CurrentSource = "", Look = "";
         public List<string> CurrentFiles = new List<string>();
         public DateTime LastChangeUtc = DateTime.MinValue;
@@ -126,6 +127,15 @@ namespace Kadraki
         }
         void Enter(string room) { cfg.Room = room; Changed(); Next(true); }
 
+        // The museums' own collections are not looked through by anyone, so with this on only the chosen works are used.
+        // My wall stays as it is: the user picked it.
+        void ToggleEveryone()
+        {
+            cfg.ForEveryone = !cfg.ForEveryone;
+            Changed();
+            if (cfg.ForEveryone && cfg.Room != "wall" && cfg.Current != null && !Sources.Room("", true).Contains(cfg.Current.Id)) Next(true);
+        }
+
         int OnWall(string id) { return cfg.Wall.FindIndex(w => w.Id == id); }
         void ToggleWall()
         {
@@ -183,9 +193,10 @@ namespace Kadraki
                 if (room == "") rooms.DropDownItems.Add(new ToolStripSeparator());
             }
             m.Items.Add(rooms);
+            var all = Item(Lang.T("Only works suitable for everyone", "Μόνο έργα κατάλληλα για όλους"), ToggleEveryone); all.Checked = cfg.ForEveryone; m.Items.Add(all);
 
             var periods = Item(Lang.T("Periods", "Περίοδοι"), null);
-            periods.Enabled = cfg.Room == "";   // a room is a fixed choice of works
+            periods.Enabled = cfg.Room == "" && !cfg.ForEveryone;   // a room is a fixed choice of works
             foreach (var p in Catalog.Periods)
             {
                 var key = p.Key;
@@ -196,7 +207,7 @@ namespace Kadraki
             for (int k = 0; k < SourceKeys.Length; k++)
             {
                 var key = SourceKeys[k];
-                var it = Item(SourceLabel(k), delegate { Toggle(cfg.OffSources, key, SourceKeys.Length); }); it.Checked = !cfg.OffSources.Contains(key); it.Enabled = cfg.Room == ""; src.DropDownItems.Add(it);
+                var it = Item(SourceLabel(k), delegate { Toggle(cfg.OffSources, key, SourceKeys.Length); }); it.Checked = !cfg.OffSources.Contains(key); it.Enabled = cfg.Room == "" && !cfg.ForEveryone; src.DropDownItems.Add(it);
             }
             src.DropDownItems.Add(new ToolStripSeparator());
             src.DropDownItems.Add(Item(Lang.T("Test connection to sources", "Έλεγχος σύνδεσης με τις πηγές"), TestSources));
@@ -319,12 +330,13 @@ namespace Kadraki
             var current = cfg.Current == null ? "" : cfg.Current.Id;
             var room = cfg.Room == "wall" && cfg.Wall.Count == 0 ? "" : cfg.Room;
             var wall = new List<Artwork>(cfg.Wall);
+            bool everyone = cfg.ForEveryone;
 
             var t = new Thread(delegate()
             {
                 Artwork found = null; Drawing drawn = null;
                 var not = new HashSet<string>(blocked); not.Add(current);
-                var ids = room == "" ? null : room == "wall" ? wall.ConvertAll(w => w.Id) : Sources.Room(room);
+                var ids = room == "wall" ? wall.ConvertAll(w => w.Id) : room == "" && !everyone ? null : Sources.Room(room, everyone);
                 if (ids != null && ids.Count == 1) not.Remove(ids[0]);
                 for (int attempt = 0; attempt < 16 && found == null; attempt++)
                 {
