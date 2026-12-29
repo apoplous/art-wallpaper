@@ -31,7 +31,7 @@ To remove it, right-click the tray icon and choose **Uninstall…**, or run `uni
 
 ## Licence
 
-The code is under the [MIT licence](LICENSE). The paintings are in the public domain; Wikipedia texts are CC BY-SA.
+The code is public. You may read, use, change and share it for any noncommercial purpose, under the [PolyForm Noncommercial License](LICENSE). Businesses may also [run it for free](LICENSE-BUSINESS-USE.md) in their offices and on screens for their customers; selling it is not allowed. The paintings are in the public domain; Wikipedia texts are CC BY-SA.
 
 ## Ελληνικά
 
