@@ -76,21 +76,26 @@ static class LiveCheck
             for (int n = i; n < Math.Min(i + 50, Works.Famous.Length); n++) titles.Add(Works.Famous[n].Split('|')[1]);
             try
             {
-                var url = "https://en.wikipedia.org/w/api.php?action=query&format=json&redirects=1&prop=pageimages&piprop=thumbnail&pilicense=free&pilimit=50&pithumbsize=500&titles=" + Uri.EscapeDataString(string.Join("|", titles));
+                var url = "https://en.wikipedia.org/w/api.php?action=query&format=json&redirects=1&prop=pageimages&piprop=thumbnail%7Cname&pilicense=free&pilimit=50&pithumbsize=500&titles=" + Uri.EscapeDataString(string.Join("|", titles));
                 var q = (Dictionary<string, object>)((Dictionary<string, object>)js.DeserializeObject(System.Text.Encoding.UTF8.GetString(Net.Get(url))))["query"];
                 var to = new Dictionary<string, string>();
                 foreach (var kind in new[] { "normalized", "redirects" })
                     if (q.ContainsKey(kind)) foreach (Dictionary<string, object> r in (object[])q[kind]) to[(string)r["from"]] = (string)r["to"];
-                var picture = new Dictionary<string, bool>();
-                foreach (Dictionary<string, object> p in ((Dictionary<string, object>)q["pages"]).Values) picture[(string)p["title"]] = p.ContainsKey("thumbnail");
+                var picture = new Dictionary<string, string>();
+                foreach (Dictionary<string, object> p in ((Dictionary<string, object>)q["pages"]).Values) picture[(string)p["title"]] = p.ContainsKey("thumbnail") && p.ContainsKey("pageimage") ? (string)p["pageimage"] : null;
                 foreach (var t in titles)
                 {
                     var end = t; string next;
                     for (int hop = 0; hop < 4 && to.TryGetValue(end, out next); hop++) end = next;
-                    bool has;
-                    if (!picture.TryGetValue(end, out has) || !has) { Console.WriteLine("NO PICTURE: " + t + " -> " + end); bad++; }
+                    string file;
+                    if (!picture.TryGetValue(end, out file) || file == null) { Console.WriteLine("NO PICTURE: " + t + " -> " + end); bad++; }
                     else if (owner.ContainsKey(end)) { Console.WriteLine("TWICE: " + t + " = " + owner[end]); bad++; }
-                    else owner[end] = t;
+                    else
+                    {
+                        owner[end] = t;
+                        // the name of the file tells when it is a photograph of a room, a detail or a collage, and not the painting
+                        Console.WriteLine("FILE " + Works.Famous[i + titles.IndexOf(t)].Split('|')[4] + "|" + t + "|" + file);
+                    }
                 }
             }
             catch (Exception x) { Console.WriteLine("FAIL articles from " + i + ": " + x.Message); bad++; }
