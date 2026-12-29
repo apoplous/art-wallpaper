@@ -167,7 +167,7 @@ namespace Kadraki
         public static List<string> Room(string key, bool forEveryone = false)
         {
             var ids = new List<string>();
-            foreach (var e in Works.Famous) { var f = e.Split('|'); if (key != "greek" && f[4].Contains(key) && f[4].Length > 0) ids.Add("wiki:" + f[1]); }
+            foreach (var e in Works.Famous) { var f = e.Split('|'); if (key != "greek" && f[4].Contains(key) && f[4].Length > 0 && !(forEveryone && f[4].Contains("x"))) ids.Add("wiki:" + f[1]); }
             foreach (var e in Works.Greek) { var f = e.Split('|'); if ((key == "greek" || f[5].Contains(key)) && !(forEveryone && f[5].Contains("x"))) ids.Add("greek:" + f[0]); }
             return ids;
         }

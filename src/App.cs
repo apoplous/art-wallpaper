@@ -58,7 +58,7 @@ namespace Kadraki
             if (i == 1) return "Cleveland Museum of Art";
             if (i == 3) return Lang.T("Rijksmuseum (Amsterdam)", "Rijksmuseum (Άμστερνταμ)");
             if (i == 4) return Lang.T("Greek painters (Wikimedia)", "Έλληνες ζωγράφοι (Wikimedia)");
-            return Lang.T("Famous works (Wikipedia)", "Διάσημα έργα (Wikipedia)");
+            return Lang.T("Works on Wikipedia", "Έργα από τη Wikipedia");
         }
 
         public TrayApp()
@@ -70,6 +70,7 @@ namespace Kadraki
                 try { if (File.Exists(f)) { cfg = new JavaScriptSerializer().Deserialize<Settings>(File.ReadAllText(f)); if (cfg != null) break; } }
                 catch (Exception e) { Log(e); }
             if (cfg == null) cfg = new Settings();
+            if (cfg.Room != "wall" && Array.IndexOf(RoomKeys, cfg.Room) < 0) cfg.Room = "";   // a room that no longer exists
             // after an upgrade from Art Wallpaper the current image lives in the new cache
             if (!string.IsNullOrEmpty(cfg.CurrentFile) && !File.Exists(cfg.CurrentFile)) cfg.CurrentFile = Path.Combine(cache, Path.GetFileName(cfg.CurrentFile));
 
@@ -111,7 +112,7 @@ namespace Kadraki
             return s;
         }
 
-        static readonly string[] RoomKeys = { "s", "f", "w", "q", "greek" };
+        static readonly string[] RoomKeys = { "m", "greek", "s", "f", "w", "p", "l", "c", "n" };
         static string RoomLabel(string key)
         {
             switch (key)
@@ -119,7 +120,11 @@ namespace Kadraki
                 case "s": return Lang.T("Sea", "Θάλασσα");
                 case "f": return Lang.T("Forest and fields", "Δάσος και εξοχή");
                 case "w": return Lang.T("Winter", "Χειμώνας");
-                case "q": return Lang.T("Quiet", "Ησυχία");
+                case "m": return Lang.T("Famous works", "Διάσημα έργα");
+                case "p": return Lang.T("Portraits", "Πορτρέτα");
+                case "l": return Lang.T("Flowers and still lifes", "Λουλούδια και νεκρές φύσεις");
+                case "c": return Lang.T("Cities", "Πόλεις");
+                case "n": return Lang.T("Night", "Νύχτα");
                 case "greek": return Lang.T("Greek painters", "Έλληνες ζωγράφοι");
                 case "wall": return Lang.T("My wall", "Ο τοίχος μου");
             }

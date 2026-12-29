@@ -40,15 +40,16 @@ Start-Process "$app\Kadraki.exe"
 Check 'caption change redraws the same painting' ((Wait { (Settings).CurrentFile -ne $file }) -and (Settings).Current.Id -eq $id)
 Check 'cache keeps only the current picture' ((Get-ChildItem "$app\cache").Count -le 3) (Get-ChildItem "$app\cache").Count
 
-# only works suitable for everyone, with no room chosen
+# only works suitable for everyone, with a room chosen that later versions no longer have
 Stop-App
-$s = Settings; $s.Room = ''; $s.ForEveryone = $true; $s.LastChangeUtc = '/Date(0)/'; $before = $s.Current.Id
+$s = Settings; $s.Room = 'q'; $s.ForEveryone = $true; $s.LastChangeUtc = '/Date(0)/'; $before = $s.Current.Id
 Put $s
 Start-Process "$app\Kadraki.exe"
 Check 'painting suitable for everyone' (Wait { (Settings).Current.Id -ne $before }) (Settings).Current.Id
 $key = ((Settings).Current.Id -split ':', 2)[1]
 $line = (Select-String -Path src/Data.cs -SimpleMatch $key -Encoding utf8 | Select-Object -First 1).Line.Trim()
-Check 'it is one of the chosen works' ($line -match '\|[sfwq]+",$' -or ((Settings).Current.Id -like 'greek:*' -and $line -notmatch 'x",$')) $line
+Check 'a removed room falls back to everything' ((Settings).Room -eq '')
+Check 'it is one of the chosen works' ($line -match '\|[msfwqplcn]+",$' -or ((Settings).Current.Id -like 'greek:*' -and $line -notmatch 'x",$')) $line
 
 # a damaged settings file: the copy is used
 Stop-App

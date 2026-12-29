@@ -25,12 +25,13 @@ static class LiveCheck
         failed += Check("Wikipedia", () => s.Wiki("The Starry Night", new HashSet<string>()));
         failed += Check("Rijksmuseum", () => s.Rijks("Johannes Vermeer", new HashSet<string>()));
         failed += Check("Greek", () => s.GreekWork(Works.Greek[0], new HashSet<string>()));
-        foreach (var room in new[] { "s", "f", "w", "q", "greek" })
+        foreach (var room in new[] { "m", "greek", "s", "f", "w", "p", "l", "c", "n" })
         {
             var ids = Sources.Room(room);
             failed += Check("Room " + room + " (" + ids.Count + ")", () => s.ById(s.PickFresh(ids, new List<string>(), new List<string>())));
             Thread.Sleep(2000);
         }
+        failed += Articles();
         failed += Stories(s);
         foreach (var period in Catalog.Periods)
         {
@@ -55,12 +56,48 @@ static class LiveCheck
         foreach (var e in Works.Famous) if (e.Split('|').Length != 5 || e.Split('|')[2].Length == 0) { Console.WriteLine("no painter: " + e); ok = false; }
         // nothing marked "x", and nothing outside the chosen works, may pass as suitable for everyone
         var every = new HashSet<string>(Sources.Room("", true));
-        foreach (var e in Works.Famous) { var f = e.Split('|'); if (every.Contains("wiki:" + f[1]) != (f[4].Length > 0)) { Console.WriteLine("everyone: " + e); ok = false; } }
+        foreach (var e in Works.Famous) { var f = e.Split('|'); if (every.Contains("wiki:" + f[1]) != (f[4].Length > 0 && !f[4].Contains("x"))) { Console.WriteLine("everyone: " + e); ok = false; } }
         foreach (var e in Works.Greek) { var f = e.Split('|'); if (every.Contains("greek:" + f[0]) == f[5].Contains("x")) { Console.WriteLine("everyone: " + e); ok = false; } }
-        foreach (var r in new[] { "s", "f", "w", "q", "greek" }) foreach (var id in Sources.Room(r, true)) if (!every.Contains(id)) { Console.WriteLine("room " + r + ": " + id); ok = false; }
+        foreach (var r in new[] { "m", "greek", "s", "f", "w", "p", "l", "c", "n" }) foreach (var id in Sources.Room(r, true)) if (!every.Contains(id)) { Console.WriteLine("room " + r + ": " + id); ok = false; }
         Console.WriteLine("for everyone: " + every.Count);
         Console.WriteLine((ok ? "OK" : "FAIL") + " names");
         return ok ? 0 : 1;
+    }
+
+    // Every work on the list should have its own article with a free picture. Asks for 50 at a time.
+    static int Articles()
+    {
+        int bad = 0;
+        var js = new System.Web.Script.Serialization.JavaScriptSerializer { MaxJsonLength = int.MaxValue };
+        var owner = new Dictionary<string, string>();
+        for (int i = 0; i < Works.Famous.Length; i += 50)
+        {
+            var titles = new List<string>();
+            for (int n = i; n < Math.Min(i + 50, Works.Famous.Length); n++) titles.Add(Works.Famous[n].Split('|')[1]);
+            try
+            {
+                var url = "https://en.wikipedia.org/w/api.php?action=query&format=json&redirects=1&prop=pageimages&piprop=thumbnail&pilicense=free&pilimit=50&pithumbsize=500&titles=" + Uri.EscapeDataString(string.Join("|", titles));
+                var q = (Dictionary<string, object>)((Dictionary<string, object>)js.DeserializeObject(System.Text.Encoding.UTF8.GetString(Net.Get(url))))["query"];
+                var to = new Dictionary<string, string>();
+                foreach (var kind in new[] { "normalized", "redirects" })
+                    if (q.ContainsKey(kind)) foreach (Dictionary<string, object> r in (object[])q[kind]) to[(string)r["from"]] = (string)r["to"];
+                var picture = new Dictionary<string, bool>();
+                foreach (Dictionary<string, object> p in ((Dictionary<string, object>)q["pages"]).Values) picture[(string)p["title"]] = p.ContainsKey("thumbnail");
+                foreach (var t in titles)
+                {
+                    var end = t; string next;
+                    for (int hop = 0; hop < 4 && to.TryGetValue(end, out next); hop++) end = next;
+                    bool has;
+                    if (!picture.TryGetValue(end, out has) || !has) { Console.WriteLine("NO PICTURE: " + t + " -> " + end); bad++; }
+                    else if (owner.ContainsKey(end)) { Console.WriteLine("TWICE: " + t + " = " + owner[end]); bad++; }
+                    else owner[end] = t;
+                }
+            }
+            catch (Exception x) { Console.WriteLine("FAIL articles from " + i + ": " + x.Message); bad++; }
+            Thread.Sleep(1500);
+        }
+        Console.WriteLine((bad == 0 ? "OK" : "FAIL") + " articles, problems: " + bad);
+        return bad;
     }
 
     // Every Greek painter should have a story in at least one language.
