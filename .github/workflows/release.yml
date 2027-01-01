@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 env:
-  VERSION: v1.15
+  VERSION: v1.16
 
 jobs:
   build:
@@ -65,4 +65,4 @@ jobs:
           cp dist/Kadraki.exe "Kadraki_${VERSION}.exe"
           gh release create "$VERSION" "$zip_name" "Kadraki_${VERSION}.exe" \
             --target "$GITHUB_SHA" --title "Kadraki $VERSION" \
-            --notes "The Famous works room now holds only the paintings almost everyone recognises. Rooms added since 1.11: Famous works, Portraits, Flowers and still lifes, Cities and Night. The Quiet room is gone. More works suitable for everyone, and well-known paintings that were missing, by Dürer, Sargent and others. Upgrading keeps your settings. Windows 10/11. Recommended: download the zip, extract it and run install.bat (builds from source on your PC). The exe is the same app prebuilt and unsigned, so Windows may warn before running it. Menu in English or Greek."
+            --notes "More than 1,000 new paintings, mostly Impressionist and modern. The subject rooms (Sea, Portraits and so on) are gone: choose all works, the famous ones or Greek painters, and for all works any of the five periods. Upgrading keeps your settings. Windows 10/11. Recommended: download the zip, extract it and run install.bat (builds from source on your PC). The exe is the same app prebuilt and unsigned, so Windows may warn before running it. Menu in English or Greek."
