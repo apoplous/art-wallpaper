@@ -23,13 +23,13 @@ Copy-Item $wall dist/check/first.jpg
 
 # a room, the evening and Greek, chosen while the app is closed; then an upgrade with autostart switched off
 Stop-App
-$s = Settings; $s.Room = 'w'; $s.Language = 'el'; $s.LastChangeUtc = '/Date(0)/'; $first = $s.Current.Id
+$s = Settings; $s.Room = 'greek'; $s.Language = 'el'; $s.LastChangeUtc = '/Date(0)/'; $first = $s.Current.Id
 Put $s
 Remove-ItemProperty $run -Name Kadraki
 Install
-Check 'painting from the room' (Wait { (Settings).Current.Id -ne $first }) (Settings).Current.Title
+Check 'painting by a Greek painter' (Wait { (Settings).Current.Id -like 'greek:*' -and (Settings).Current.Id -ne $first }) (Settings).Current.Title
 Check 'autostart stays off after an upgrade' (-not (Get-ItemProperty $run).Kadraki)
-Copy-Item (Settings).CurrentFile dist/check/winter.jpg
+Copy-Item (Settings).CurrentFile dist/check/greek.jpg
 
 # only the caption changes: same painting, drawn again
 Stop-App
@@ -42,7 +42,7 @@ Check 'cache keeps only the current picture' ((Get-ChildItem "$app\cache").Count
 
 # only works suitable for everyone, with a room chosen that later versions no longer have
 Stop-App
-$s = Settings; $s.Room = 'q'; $s.ForEveryone = $true; $s.LastChangeUtc = '/Date(0)/'; $before = $s.Current.Id
+$s = Settings; $s.Room = 's'; $s.ForEveryone = $true; $s.LastChangeUtc = '/Date(0)/'; $before = $s.Current.Id
 Put $s
 Start-Process "$app\Kadraki.exe"
 Check 'painting suitable for everyone' (Wait { (Settings).Current.Id -ne $before }) (Settings).Current.Id

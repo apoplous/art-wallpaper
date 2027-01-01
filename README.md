@@ -1,11 +1,16 @@
 # Kadraki — art on your desktop
 
-*Kadraki* (καδράκι) is Greek for "little framed picture". It is a small Windows tray app that changes your desktop wallpaper to a painting at an interval you choose.
+*Kadraki* (καδράκι) is Greek for "little framed picture". It fills a screen with a painting and changes it at an interval you choose.
 
-- Sources: The Metropolitan Museum of Art, the Cleveland Museum of Art, the Rijksmuseum, works with an article on Wikipedia, and Greek painters via Wikimedia Commons
+- **In a browser, on a TV or computer**: [apoplous.tech/kadraki](https://apoplous.tech/kadraki/). Nothing to install.
+- **As your Windows wallpaper**: the small tray app in this repository.
+
+## The Windows app
+
+- Sources: The Metropolitan Museum of Art, the Cleveland Museum of Art, the Rijksmuseum, works with an article on Wikipedia, more than 1,000 other paintings and Greek painters via Wikimedia Commons
 - Periods from the Renaissance to early modern and abstract art
 - The whole painting is shown, never cropped
-- **Rooms**: Famous works, Greek painters, Sea, Forest and fields, Winter, Portraits, Flowers and still lifes, Cities and Night, each a selection made work by work
+- Show all works, only the famous ones, or only Greek painters
 - **Only works suitable for everyone**: for an office or a shared computer; leaves out nudity and violence
 - **My wall**: keep the paintings you like and show only those
 - **The story**: a few lines about the painting from Wikipedia, in English or Greek

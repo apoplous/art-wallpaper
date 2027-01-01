@@ -112,23 +112,16 @@ namespace Kadraki
             return s;
         }
 
-        static readonly string[] RoomKeys = { "m", "greek", "s", "f", "w", "p", "l", "c", "n" };
+        static readonly string[] RoomKeys = { "m", "greek" };
         static string RoomLabel(string key)
         {
             switch (key)
             {
-                case "s": return Lang.T("Sea", "Θάλασσα");
-                case "f": return Lang.T("Forest and fields", "Δάσος και εξοχή");
-                case "w": return Lang.T("Winter", "Χειμώνας");
                 case "m": return Lang.T("Famous works", "Διάσημα έργα");
-                case "p": return Lang.T("Portraits", "Πορτρέτα");
-                case "l": return Lang.T("Flowers and still lifes", "Λουλούδια και νεκρές φύσεις");
-                case "c": return Lang.T("Cities", "Πόλεις");
-                case "n": return Lang.T("Night", "Νύχτα");
                 case "greek": return Lang.T("Greek painters", "Έλληνες ζωγράφοι");
                 case "wall": return Lang.T("My wall", "Ο τοίχος μου");
             }
-            return Lang.T("Everything", "Όλα");
+            return Lang.T("All works", "Όλα τα έργα");
         }
         void Enter(string room) { cfg.Room = room; Changed(); Next(true); }
 
@@ -187,7 +180,7 @@ namespace Kadraki
             custom.Checked = Array.IndexOf(mins, cfg.Minutes) < 0; every.DropDownItems.Add(custom);
             m.Items.Add(every);
 
-            var rooms = Item(Lang.T("Room", "Αίθουσα") + ": " + RoomLabel(cfg.Room), null);
+            var rooms = Item(Lang.T("Show", "Τι να δείχνει") + ": " + RoomLabel(cfg.Room), null);
             var keys = new List<string> { "" }; keys.AddRange(RoomKeys); keys.Add("wall");
             foreach (var r in keys)
             {
@@ -195,13 +188,12 @@ namespace Kadraki
                 var it = Item(RoomLabel(room) + (room == "wall" ? " (" + cfg.Wall.Count + ")" : ""), delegate { Enter(room); });
                 it.Checked = cfg.Room == room; it.Enabled = room != "wall" || cfg.Wall.Count > 0;
                 rooms.DropDownItems.Add(it);
-                if (room == "") rooms.DropDownItems.Add(new ToolStripSeparator());
             }
             m.Items.Add(rooms);
             var all = Item(Lang.T("Only works suitable for everyone", "Μόνο έργα κατάλληλα για όλους"), ToggleEveryone); all.Checked = cfg.ForEveryone; m.Items.Add(all);
 
             var periods = Item(Lang.T("Periods", "Περίοδοι"), null);
-            periods.Enabled = cfg.Room == "" && !cfg.ForEveryone;   // a room is a fixed choice of works
+            periods.Enabled = cfg.Room == "" && !cfg.ForEveryone;   // the others are fixed lists of works
             foreach (var p in Catalog.Periods)
             {
                 var key = p.Key;

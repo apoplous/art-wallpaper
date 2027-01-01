@@ -162,12 +162,13 @@ namespace Kadraki
         // The connection test may draw while the wallpaper thread does, and Random is not made for that.
         T Pick<T>(IList<T> list) { lock (rnd) return list[rnd.Next(list.Count)]; }
 
-        // Rooms: works chosen one by one. The last field of a line in Data.cs says where it hangs.
+        // The famous ("m") and the Greek works, by the marks in the last field of a line in Data.cs.
         // Key "" with forEveryone gives every work that was chosen by hand and suits any company; "x" marks those that do not.
         public static List<string> Room(string key, bool forEveryone = false)
         {
             var ids = new List<string>();
             foreach (var e in Works.Famous) { var f = e.Split('|'); if (key != "greek" && f[4].Contains(key) && f[4].Length > 0 && !(forEveryone && f[4].Contains("x"))) ids.Add("wiki:" + f[1]); }
+            foreach (var e in Works.More) { var f = e.Split('|'); if (key != "greek" && f[5].Contains(key) && f[5].Length > 0 && !(forEveryone && f[5].Contains("x"))) ids.Add("file:" + f[1]); }
             foreach (var e in Works.Greek) { var f = e.Split('|'); if ((key == "greek" || f[5].Contains(key)) && !(forEveryone && f[5].Contains("x"))) ids.Add("greek:" + f[0]); }
             return ids;
         }
@@ -192,6 +193,11 @@ namespace Kadraki
                 foreach (var e in Works.Greek) if (e.StartsWith(name + "|")) return GreekWork(e, nothing);
                 return null;
             }
+            if (id.StartsWith("file:"))
+            {
+                foreach (var e in Works.More) if (e.IndexOf("|" + name + "|", StringComparison.Ordinal) == 1) return FamousWork(e, nothing);
+                return null;
+            }
             foreach (var e in Works.Famous) if (e.IndexOf("|" + name + "|", StringComparison.Ordinal) == 1) return FamousWork(e, nothing);
             return null;
         }
@@ -199,6 +205,7 @@ namespace Kadraki
         Artwork FamousWork(string line, HashSet<string> skip)
         {
             var f = line.Split('|');
+            if (f.Length == 6) return CommonsWork("file:" + f[1], f[1], f[2], f[2], f[3], f[3], f[4], skip);
             var art = Wiki(f[1], skip);
             if (art != null) { art.Artist = f[2]; art.Date = f[3]; }
             return art;
@@ -212,6 +219,7 @@ namespace Kadraki
                 var lists = new List<string>[Catalog.Periods.Length];
                 for (int i = 0; i < lists.Length; i++) lists[i] = new List<string>();
                 foreach (var e in Works.Famous) lists[e[0] - '0'].Add(e);
+                foreach (var e in Works.More) lists[e[0] - '0'].Add(e);
                 byPeriod = lists;
             }
             return byPeriod[period];
@@ -225,7 +233,7 @@ namespace Kadraki
             if (source == "cleveland") return 500;
             if (source == "rijks") return 450;
             if (source == "greek") return Works.Greek.Length;
-            return Works.Famous.Length;
+            return Works.Famous.Length + Works.More.Length;
         }
 
         public string PickSource(IList<string> enabled)
@@ -370,17 +378,22 @@ namespace Kadraki
         public Artwork GreekWork(string entry, HashSet<string> skip)
         {
             var f = entry.Split('|');
-            var id = "greek:" + f[0];
+            return CommonsWork("greek:" + f[0], f[0], f[1], f[2], f[3], f[4], null, skip);
+        }
+
+        Artwork CommonsWork(string id, string file, string artist, string artistEl, string title, string titleEl, string date, HashSet<string> skip)
+        {
             if (skip.Contains(id)) return null;
-            var r = Net.Json("https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url%7Cextmetadata&iiurlwidth=" + Pixels + "&iiextmetadatafilter=LicenseShortName&titles=" + Uri.EscapeDataString("File:" + f[0]));
+            var r = Net.Json("https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=url%7Cextmetadata&iiurlwidth=" + Pixels + "&iiextmetadatafilter=LicenseShortName&titles=" + Uri.EscapeDataString("File:" + file));
             var pages = Net.O(Net.O(r, "query"), "pages") as IDictionary<string, object>;
             if (pages == null) return null;
             foreach (var page in pages.Values)
             {
                 var info = Net.L(Net.O(page, "imageinfo"));
                 if (info.Count == 0) continue;
-                if (Net.S(Net.O(Net.O(info[0], "extmetadata"), "LicenseShortName"), "value") != "Public domain") continue;
-                return new Artwork { Id = id, Artist = f[1], ArtistEl = f[2], Title = f[3], TitleEl = f[4], StoryEn = f[1], StoryEl = f[2], Source = "Wikimedia Commons",
+                var licence = Net.S(Net.O(Net.O(info[0], "extmetadata"), "LicenseShortName"), "value");
+                if (licence != "Public domain" && licence != "CC0") continue;
+                return new Artwork { Id = id, Artist = artist, ArtistEl = artistEl, Title = title, TitleEl = titleEl, Date = date ?? "", StoryEn = artist, StoryEl = artistEl, Source = "Wikimedia Commons",
                     PageUrl = Net.S(info[0], "descriptionurl"), ImageUrl = Net.S(info[0], "thumburl") };
             }
             return null;

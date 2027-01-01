@@ -25,7 +25,7 @@ static class LiveCheck
         failed += Check("Wikipedia", () => s.Wiki("The Starry Night", new HashSet<string>()));
         failed += Check("Rijksmuseum", () => s.Rijks("Johannes Vermeer", new HashSet<string>()));
         failed += Check("Greek", () => s.GreekWork(Works.Greek[0], new HashSet<string>()));
-        foreach (var room in new[] { "m", "greek", "s", "f", "w", "p", "l", "c", "n" })
+        foreach (var room in new[] { "m", "greek" })
         {
             var ids = Sources.Room(room);
             failed += Check("Room " + room + " (" + ids.Count + ")", () => s.ById(s.PickFresh(ids, new List<string>(), new List<string>())));
@@ -57,8 +57,9 @@ static class LiveCheck
         // nothing marked "x", and nothing outside the chosen works, may pass as suitable for everyone
         var every = new HashSet<string>(Sources.Room("", true));
         foreach (var e in Works.Famous) { var f = e.Split('|'); if (every.Contains("wiki:" + f[1]) != (f[4].Length > 0 && !f[4].Contains("x"))) { Console.WriteLine("everyone: " + e); ok = false; } }
+        foreach (var e in Works.More) { var f = e.Split('|'); if (f.Length != 6 || f[2].Length == 0 || every.Contains("file:" + f[1]) != (f[5].Length > 0 && !f[5].Contains("x"))) { Console.WriteLine("more: " + e); ok = false; } }
         foreach (var e in Works.Greek) { var f = e.Split('|'); if (every.Contains("greek:" + f[0]) == f[5].Contains("x")) { Console.WriteLine("everyone: " + e); ok = false; } }
-        foreach (var r in new[] { "m", "greek", "s", "f", "w", "p", "l", "c", "n" }) foreach (var id in Sources.Room(r, true)) if (!every.Contains(id)) { Console.WriteLine("room " + r + ": " + id); ok = false; }
+        foreach (var r in new[] { "m", "greek" }) foreach (var id in Sources.Room(r, true)) if (!every.Contains(id)) { Console.WriteLine("room " + r + ": " + id); ok = false; }
         Console.WriteLine("for everyone: " + every.Count);
         Console.WriteLine((ok ? "OK" : "FAIL") + " names");
         return ok ? 0 : 1;
@@ -101,7 +102,43 @@ static class LiveCheck
             catch (Exception x) { Console.WriteLine("FAIL articles from " + i + ": " + x.Message); bad++; }
             Thread.Sleep(1500);
         }
+        bad += Files();
         Console.WriteLine((bad == 0 ? "OK" : "FAIL") + " articles, problems: " + bad);
+        return bad;
+    }
+
+    // Every file without an article must exist on Wikimedia Commons, be free, large enough and not a narrow strip.
+    static int Files()
+    {
+        int bad = 0;
+        for (int i = 0; i < Works.More.Length; i += 50)
+        {
+            var names = new List<string>();
+            for (int n = i; n < Math.Min(i + 50, Works.More.Length); n++) names.Add("File:" + Works.More[n].Split('|')[1]);
+            try
+            {
+                var q = Net.O(Net.Json("https://commons.wikimedia.org/w/api.php?action=query&format=json&prop=imageinfo&iiprop=size%7Cextmetadata&iiextmetadatafilter=LicenseShortName&titles=" + Uri.EscapeDataString(string.Join("|", names))), "query");
+                int seen = 0;
+                foreach (var page in ((IDictionary<string, object>)Net.O(q, "pages")).Values)
+                {
+                    seen++;
+                    var info = Net.L(Net.O(page, "imageinfo")); var why = "";
+                    if (info.Count == 0) why = "missing";
+                    else
+                    {
+                        int w = int.Parse(Net.S(info[0], "width")), h = int.Parse(Net.S(info[0], "height"));
+                        var licence = Net.S(Net.O(Net.O(info[0], "extmetadata"), "LicenseShortName"), "value");
+                        if (licence != "Public domain" && licence != "CC0") why = "licence " + licence;
+                        else if (Math.Max(w, h) < 1400) why = "small " + w + "x" + h;
+                        else if (w > 3 * h || h > 3 * w) why = "strip " + w + "x" + h;
+                    }
+                    if (why.Length > 0) { Console.WriteLine("BAD FILE|" + Net.S(page, "title") + "|" + why); bad++; }
+                }
+                if (seen != names.Count) { Console.WriteLine("FAIL files from " + i + ": " + seen + " answers for " + names.Count); bad++; }
+            }
+            catch (Exception x) { Console.WriteLine("FAIL files from " + i + ": " + x.Message); bad++; }
+            Thread.Sleep(1500);
+        }
         return bad;
     }
 
