@@ -2,8 +2,8 @@
 
 *Kadraki* (καδράκι) is Greek for "little framed picture". It fills a screen with a painting and changes it at an interval you choose.
 
-- **In a browser, on a TV or computer**: [apoplous.tech/kadraki](https://apoplous.tech/kadraki/). Nothing to install.
-- **As your Windows wallpaper**: the small tray app in this repository.
+- **In a browser, on a TV or computer**: [apoplous.tech/kadraki](https://apoplous.tech/kadraki/).
+- **As your Windows wallpaper**: Kadraki for Windows, in this repository. It also draws directly from three museums.
 
 ## The Windows app
 
