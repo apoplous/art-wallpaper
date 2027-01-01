@@ -4564,7 +4564,6 @@ namespace Kadraki
             "1|Willem Clasz. Heda - Breakfast Table with Blackberry Pie - Google Art Project.jpg|Willem Claesz. Heda|Breakfast Table with Blackberry Pie|1631|q",
             "1|Stilleven met vergulde bokaal Rijksmuseum SK-A-4830.jpeg|Willem Claesz. Heda|Still Life with a Gilt Cup|1635|q",
             "1|Pieter Claesz - Breakfast - Google Art Project.jpg|Pieter Claesz|Breakfast|1646|q",
-            "1|Pieter Claesz - Stilleben - KMS763 - Statens Museum for Kunst.jpg|Pieter Claesz|Still Life|1636|q",
             "1|Pieter Saenredam - The Nieuwe Kerk in Haarlem - Google Art Project.jpg|Pieter Jansz. Saenredam|Interior of the Nieuwe Kerk, Haarlem|1652|q",
             "1|Pieter Jansz. Saenredam, Dutch (active Haarlem and Utrecht) - Interior of Saint Bavo, Haarlem - Google Art Project.jpg|Pieter Jansz. Saenredam|Interior of Saint Bavo, Haarlem|1631|q",
             "1|Pieter Jansz. Saenredam - The West Façade of the Church of Saint Mary in Utrecht - Google Art Project.jpg|Pieter Jansz. Saenredam|The West Façade of the Church of Saint Mary in Utrecht|1662|q",
